@@ -1,0 +1,94 @@
+# TGIANN Voice
+
+Proximity voice, radio and phone calls for FiveM. Runs on FiveM Legacy (Mumble) and on FiveM for GTA V Enhanced (server voice channels), and stands in for pma-voice: scripts written for pma-voice keep working without changes.
+
+Free and open source (GPL-3.0). Works with ESX, QBCore, Qbox and Kora out of the box, and with any other framework through a small bridge file.
+
+## Features
+
+- Proximity voice with up to 6 ranges; the active range is in pma-voice's `proximity` state bag, so HUDs keep working.
+- Radio: several frequencies at once, one to talk on, frequency spans locked to jobs, gangs or on-duty players, talk animation sets, mic clicks, radio sound effect.
+- Phone calls with a loudspeaker (people around hear both sides) and a phone sound effect.
+- Usable `radio` item (frequency dialog) and `megaphone` item (longer range while held, prop in the hand).
+- Admin mute that survives a reconnect, script ranges, custom submixes.
+- The server owns all voice state: clients ask, the server checks and writes.
+- tgiann-phone, tgiann-radio and tgiann-radio-v2 bring their own effects: TGIANN Voice detects them and leaves theirs on.
+
+## Installation
+
+1. Download `tgiann-voice.zip` from the [latest release](https://github.com/TGIANN/tgiann-voice/releases/latest) and unzip it into your `resources` folder.
+2. Remove `pma-voice` (and any other voice resource) from the server.
+3. Add `ensure tgiann-voice` to `server.cfg`, before every resource that uses voice (phone, radio, HUD).
+4. OneSync must be on.
+
+The release zip is built and ready, no build tools needed. The source builds with `bun install && bun run build` in `tgiann-voice/`.
+
+## Configuration
+
+- `data/settings.json`: ranges, radio, phone, items, sound effects. Every field is described in `data/schemas/settings.schema.json`; editors such as VS Code show the descriptions and check the values.
+- `data/channels.json`: frequency spans and who may join them, for example:
+
+  ```json
+  {
+    "police": { "label": "Police", "from": 1, "to": 10, "jobs": ["police", "sheriff"], "onDuty": true },
+    "ballas": { "label": "Ballas", "from": 20, "to": 20, "gangs": ["ballas"] }
+  }
+  ```
+
+  A frequency outside every span is public. `onDuty` defaults to true when jobs are listed.
+- pma-voice's convars still work (`voice_defaultVoiceMode`, `voice_enableRadios`, `voice_defaultRadioVolume`, `voice_enableSubmix`, `voice_enableRadioAnim`, ...): a convar fills a setting that `settings.json` leaves at its default.
+- `setr tgiann-voice:locale "en"`: the language, a file in `locales/`. Translations are welcome.
+- `set tgiann-voice:framework "auto"`: which framework bridge runs (`esx`, `qb`, `qbx` or `none`); `auto` picks the running framework.
+
+Restart the resource after editing these files. A framework or admin panel resource can also change the config live through the `setConfig` export (below).
+
+### Commands
+
+Restricted by ACE, as in pma-voice:
+
+```cfg
+add_ace group.admin command.muteply allow
+add_ace group.admin command.voicedebug allow
+```
+
+- `/muteply <id> [seconds]`: mute or unmute a player (default 900 seconds).
+- `/voicedebug`: prints every player's voice state to the server console.
+
+## For developers
+
+### pma-voice compatibility
+
+TGIANN Voice provides `pma-voice` (and `mumble-voip`, `tokovoip`), answers pma-voice's client and server exports under both names, and sends and accepts pma-voice's events with the same payloads. Its own exports add several radio frequencies, script ranges, loudspeakers and submixes: see `resource/server/exports.ts` and `resource/client/exports.ts`.
+
+### Framework bridge
+
+TGIANN Voice knows no framework itself. A bridge tells it who a player is and what they carry through these server exports of `tgiann-voice`. The built-in bridges are in `bridge/server/` (`esx.lua`; `qb.lua` for QBCore and Kora; `qbx.lua`). For another framework, copy one and change the calls.
+
+| Export | What it does |
+|---|---|
+| `setPlayerInfo(source, info)` | `info = { name, jobs = {{ name, grade }}, gangs = {{ name, grade }}, dutyJob }` when the player's character loads or changes (job, grade, duty, gang); `nil` when they leave the character. Grades start at 0. `dutyJob` is the job they are on duty in (`nil` when off duty); a framework without duty sends the job itself. |
+| `setItemCounter(fn(source, item) -> count)` | How many of an item the player carries. Without it, item rules do not apply. |
+| `setUsableItemRegistrar(fn(item))` | Registers a usable item with the framework; using it calls `useItem(source, item)`. |
+| `useItem(source, item)` | A player used an item registered above. |
+| `setHandsCheck(fn(source) -> boolean)` | `false` while the player is dead, down or cuffed (no megaphone then). |
+| `setReportsItemCounts(on)`, `itemCountChanged(source, item, count)` | Optional, for an inventory that reports count changes; without them, item loss is checked on a timer. |
+
+On the client, `bridge/client.lua` shows TGIANN Voice's notifications and its frequency dialog (ox_lib when it runs, else the framework's notify, else GTA's own).
+
+### Config export
+
+`exports['tgiann-voice']:setConfig({ settings = { ... }, channels = { ... } })` replaces the given settings keys and / or all frequency spans for every player at once; `getConfig()` returns the config in use.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits
+
+- [pma-voice](https://github.com/AvarianKnight/pma-voice) (GPL-3.0): the API, events and Mumble model this resource stays compatible with.
+- [kora_voice](https://github.com/KoraFiveM/kora_voice) (GPL-3.0): the radio item flow.
+- whip_voice (LGPL-3.0): the megaphone.
+
+## License
+
+GPL-3.0-only, see [LICENSE](LICENSE).

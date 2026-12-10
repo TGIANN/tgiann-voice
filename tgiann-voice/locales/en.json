@@ -1,0 +1,13 @@
+{
+  "KEYBIND_CYCLE": "Change voice range",
+  "KEYBIND_RADIO": "Talk on the radio",
+  "NOTIFY_MUTED": "An admin muted your voice.",
+  "NOTIFY_UNMUTED": "Your voice is no longer muted.",
+  "NOTIFY_RADIO_DENIED": "You cannot join this frequency.",
+  "NOTIFY_RADIO_REVOKED": "You left a frequency your job no longer allows.",
+  "COMMAND_MUTE": "Mute or unmute a player's voice",
+  "COMMAND_P_ID": "Player id",
+  "COMMAND_P_SECONDS": "Seconds (default 900)",
+  "RADIO_DIALOG_TITLE": "Radio",
+  "RADIO_DIALOG_FREQUENCY": "Frequency (0 leaves)"
+}

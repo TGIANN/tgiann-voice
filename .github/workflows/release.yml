@@ -1,0 +1,85 @@
+# A GitHub release for every new version of tgiann-voice.
+# The version is the one in tgiann-voice/fxmanifest.lua; a release is made once per version (tag v<version>).
+# Release notes: the body of the "tgiann-voice <version>" commit (FiveM Portal Push writes the changelog there),
+# else the commits since the previous release.
+# The zip holds [tgiann-voice]/tgiann-voice with the built resource, ready to drop in.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: ['tgiann-voice/fxmanifest.lua']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read version
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(sed -nE "s/^\s*version\s*\(?\s*['\"]([^'\"]+)['\"].*/\1/p" tgiann-voice/fxmanifest.lua | head -n1)
+          if [ -z "$version" ]; then echo "no version in tgiann-voice/fxmanifest.lua"; exit 1; fi
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag already released"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.version.outputs.skip == 'false'
+
+      - name: Build
+        if: steps.version.outputs.skip == 'false'
+        working-directory: tgiann-voice
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      - name: Release
+        if: steps.version.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          name=tgiann-voice
+          previous=$(git tag --list "v*" --sort=-creatordate | head -n1)
+          commit=$(git log -n1 --format=%H --grep="^$name $VERSION\$" || true)
+          body=""
+          if [ -n "$commit" ]; then body=$(git log -n1 --format=%b "$commit"); fi
+          {
+            if [ -n "$body" ]; then
+              echo "$body"
+            elif [ -n "$previous" ]; then
+              git log --no-merges --format='- %s' "$previous..HEAD"
+            fi
+            echo
+            echo "**Install:** download \`$name.zip\` and see the [README](https://github.com/${GITHUB_REPOSITORY}#installation)."
+          } > notes.md
+
+          # The built resource (no sources, no package.json: FXServer would run a yarn install for it).
+          root="pack/[$name]/$name"
+          rm -rf pack ./*.zip && mkdir -p "$root"
+          cp -r "$name/dist" "$name/bridge" "$name/client" "$name/data" "$name/locales" "$name/fxmanifest.lua" "$root/"
+          (cd pack && zip -qr "../$name.zip" "[$name]")
+
+          gh release create "$TAG" "$name.zip" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md

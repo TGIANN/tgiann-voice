@@ -1,0 +1,8 @@
+node_modules
+*.tsbuildinfo
+data/*.json.bak
+data/*.json.tmp
+# Built by `bun run build`; the release workflow builds it into the zip
+dist/
+.yarn.installed
+yarn.lock

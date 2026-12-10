@@ -1,0 +1,25 @@
+{
+  "name": "tgiann-voice",
+  "private": true,
+  "description": "Proximity voice, radio and phone calls on FiveM Legacy (Mumble) and FiveM Enhanced (server voice channels); stands in for pma-voice",
+  "license": "GPL-3.0-only",
+  "author": "TGIANN",
+  "repository": "github:TGIANN/tgiann-voice",
+  "type": "module",
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "lint": "oxlint --ignore-pattern \"dist/**\"",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit -p resource/client/tsconfig.json && tsc --noEmit -p resource/server/tsconfig.json"
+  },
+  "devDependencies": {
+    "@citizenfx/client": "latest",
+    "@citizenfx/server": "latest",
+    "@types/node": "^22",
+    "oxlint": "^1.66.0",
+    "prettier": "^3.9.10",
+    "tsdown": "^0.22.0",
+    "typescript": "^6.0.3"
+  }
+}

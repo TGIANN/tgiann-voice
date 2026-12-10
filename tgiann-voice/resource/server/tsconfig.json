@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "@citizenfx/server"],
+    "paths": {
+      "common": ["../common"],
+      "common/*": ["../common/*"],
+      "lib/*": ["../lib/*"],
+      "server/*": ["./server/*"]
+    }
+  },
+  "include": ["./", "../common/", "../lib/shared/", "../lib/fivem/", "../lib/server/"]
+}
