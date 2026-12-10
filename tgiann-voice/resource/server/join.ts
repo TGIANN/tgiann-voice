@@ -1,4 +1,4 @@
-import { bridge, eventSource } from "lib/server";
+import { eventSource } from "lib/server";
 import { retryHeld } from "./parked";
 import { callBag, proximityBag, radioBag } from "./players";
 import { groups, mutes, players, speakers } from "./state";
@@ -11,12 +11,10 @@ function join(source: number): void {
   players.join(source);
   mutes.join(source);
   if (mode !== undefined) players.setMode(source, mode);
-  // A public frequency comes back now; a locked one may need the player's jobs or the spans, which come later. A
-  // player a bridge already knows and who may not join it lost it, as on a recheck.
+  // A public frequency comes back now; a locked one may need the player's jobs or the spans, which come later.
   if (radio > 0) {
     groups.hold(source, [radio], radio);
     retryHeld(source);
-    if (bridge.loaded(source)) groups.forgetHeld(source);
   }
   if (call > 0) groups.setCall(source, call);
 }

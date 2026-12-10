@@ -21,9 +21,10 @@ export class Groups {
     [];
   private readonly radioLeftListeners: Array<(source: number) => void> = [];
   /**
-   * Frequencies a player may not be on yet but has not lost: kept over a restart of tgiann-voice, or left while no
-   * bridge knew who they are (their framework stopped, they left their character). Given back by `restoreHeld` once
-   * they may join; the player's own choice (`setRadio`, `listen`) or a drop forgets them.
+   * Frequencies a player may not be on yet but has not lost: the active one kept over a restart of tgiann-voice, or the
+   * ones left while no bridge knew who they are (their framework stopped, they left their character). Given back by
+   * `restoreHeld` once they may join. Forgotten when a bridge knows the player and refuses them, when the player
+   * changes their radio themselves (a join or leave that happened, radio off), or on a drop.
    */
   private readonly held = new PlayerMap<{
     channels: number[];
@@ -39,16 +40,20 @@ export class Groups {
 
   /** The active frequency (replaces the old active one); 0 leaves every frequency. */
   setRadio(source: number, channel: number): void {
-    this.held.delete(source);
     const player = this.players.get(source);
     if (!player || !content.settings.radio) return;
     if (channel === 0) {
+      this.held.delete(source);
       if (player.radios.size === 0 && player.radio === 0) return;
       for (const ch of player.radios) this.leaveRadio(player, ch);
       return this.activate(player, 0);
     }
-    if (player.radios.has(channel)) return this.activate(player, channel);
+    if (player.radios.has(channel)) {
+      this.held.delete(source);
+      return this.activate(player, channel);
+    }
     if (!checks.canJoinRadio(source, channel)) return this.refuse(player);
+    this.held.delete(source);
     if (player.radio !== 0) this.leaveRadio(player, player.radio);
     this.joinRadio(player, channel);
     this.activate(player, channel);
@@ -62,8 +67,23 @@ export class Groups {
 
   /** Hear one more frequency without talking on it (up to the settings' limit), or leave one. */
   listen(source: number, channel: number, on: boolean): boolean {
-    this.held.delete(source);
-    return this.setListening(source, channel, on);
+    const done = this.setListening(source, channel, on);
+    if (done) this.held.delete(source);
+    else if (!on) this.unhold(source, channel);
+    return done;
+  }
+
+  /** Drops one held frequency (the player turned it off while it was held). */
+  private unhold(source: number, channel: number): void {
+    const held = this.held.get(source);
+    if (!held) return;
+    const channels = held.channels.filter((ch) => ch !== channel);
+    if (channels.length === 0) this.held.delete(source);
+    else
+      this.held.set(source, {
+        channels,
+        active: held.active === channel ? 0 : held.active,
+      });
   }
 
   private setListening(source: number, channel: number, on: boolean): boolean {
@@ -89,6 +109,9 @@ export class Groups {
     const player = this.players.get(source);
     if (!player?.radios.has(channel)) return false;
     this.activate(player, channel);
+    // The player's own pick: a later restore does not take the talk frequency back.
+    const held = this.held.get(source);
+    if (held) this.held.set(source, { ...held, active: 0 });
     return true;
   }
 
@@ -244,7 +267,7 @@ export class Groups {
     });
   }
 
-  /** Forgets what a player holds (a bridge knows them and they may not join: refused, not unknown). */
+  /** Forgets what a player holds (a bridge reported them and they may not join: refused, not unknown). */
   forgetHeld(source: number): void {
     this.held.delete(source);
   }
