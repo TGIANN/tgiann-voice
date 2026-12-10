@@ -17,9 +17,10 @@ interface Audio {
   speaker: number[];
   bars: Record<number, number>;
 }
-const EMPTY_KEY = "|||";
 const key = (a: Audio): string =>
   `${a.send.join(",")}|${a.call.join(",")}|${a.speaker.join(",")}|${JSON.stringify(a.bars)}`;
+const EMPTY: Audio = { send: [], call: [], speaker: [], bars: {} };
+const EMPTY_KEY = key(EMPTY);
 
 /** A phone with the loudspeaker on: its call and the players standing around it. */
 interface Holder {
@@ -36,6 +37,8 @@ export class Speakers {
   private readonly holders = new Map<number, Holder>();
   /** Per client: the audio last sent (Mumble). */
   private readonly sent = new PlayerMap<string>();
+  /** A holder's or call member's phone bars changed in the running signal pass. */
+  private dirty = false;
   private readonly timer = every(1000, () => this.update(), {
     active: false,
     name: "speakers",
@@ -62,11 +65,21 @@ export class Speakers {
     return player ? this.apply(player, on) : false;
   }
 
-  /** A player's phone bars changed: the loudspeakers they hold or talk through are placed again. */
+  /** A player's phone bars changed: the loudspeakers they hold or talk through are placed again at `flush`. */
   signalChanged(source: number): void {
+    if (this.dirty) return;
     for (const [holder, { call }] of this.holders)
-      if (holder === source || this.groups.callMembers(call).has(source))
-        return this.update();
+      if (holder === source || this.groups.callMembers(call).has(source)) {
+        this.dirty = true;
+        return;
+      }
+  }
+
+  /** After a signal pass: one placement for every bars change in it. */
+  flush(): void {
+    if (!this.dirty) return;
+    this.dirty = false;
+    this.update();
   }
 
   /** The player left (already gone from `players`): their speaker goes off, they stop being a bystander. */
@@ -162,12 +175,7 @@ export class Speakers {
     }
     for (const [id, last] of this.sent)
       if (!audio.has(id) && last !== EMPTY_KEY) {
-        emitNet(EVENTS.callAudio, id, {
-          send: [],
-          call: [],
-          speaker: [],
-          bars: {},
-        });
+        emitNet(EVENTS.callAudio, id, EMPTY);
         this.sent.set(id, EMPTY_KEY);
       }
     for (const [id, a] of audio) {

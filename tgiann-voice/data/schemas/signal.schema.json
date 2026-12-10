@@ -86,6 +86,16 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 4
+          },
+          "kinds": {
+            "description": "What the zone cuts; both when left out.",
+            "type": "array",
+            "items": {
+              "enum": [
+                "radio",
+                "phone"
+              ]
+            }
           }
         }
       }

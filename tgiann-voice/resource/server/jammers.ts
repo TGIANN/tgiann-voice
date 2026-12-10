@@ -24,7 +24,7 @@ const log = createLogger(ResourceName);
 
 export interface Jammer extends JammerView {
   id: string;
-  /** The player (license) who placed it from the item; null for scripts' jammers and after a restart. */
+  /** The player (license) who placed it from the item; null for scripts' jammers. */
   placedBy: string | null;
 }
 
@@ -46,6 +46,8 @@ const listeners: Array<() => void> = [];
 /** Item jammers each player (license) placed; relogging does not reset it. */
 const placed = new Map<string, Set<string>>();
 let counter = 0;
+/** Server KVP of the placer per item jammer: the limit holds across a restart, the key clients see carries no id. */
+const PLACER_KVP = "jammer:";
 
 const viewOf = (j: Jammer): JammerView => ({
   x: j.x,
@@ -67,7 +69,10 @@ function changed(): void {
 
 function gone(id: string, jammer: Jammer): void {
   keys.set(id, undefined);
-  if (jammer.placedBy !== null) placed.get(jammer.placedBy)?.delete(id);
+  if (jammer.placedBy !== null) {
+    placed.get(jammer.placedBy)?.delete(id);
+    DeleteResourceKvpNoSync(PLACER_KVP + id);
+  }
   changed();
 }
 
@@ -124,6 +129,7 @@ function add(
     let mine = placed.get(placedBy);
     if (!mine) placed.set(placedBy, (mine = new Set()));
     mine.add(id);
+    SetResourceKvpNoSync(PLACER_KVP + id, placedBy);
   }
   changed();
   return id;
@@ -149,12 +155,20 @@ const expiry = every(
 
 // The item jammers of the run before this one come back (the server game timer goes on across a restart); scripts
 // add theirs again when tgiann-voice starts.
+const placers = new Map<string, string>();
+const find = StartFindKvp(PLACER_KVP);
+for (let name = FindKvp(find); name; name = FindKvp(find))
+  placers.set(name.slice(PLACER_KVP.length), GetResourceKvpString(name));
+EndFindKvp(find);
 for (const id of Array.from(keys.ids())) {
   const view = keys.get(id);
   counter = Math.max(counter, Number(id) || 0);
-  if (view?.pickup) add(view, ResourceName, null, id);
+  if (view?.pickup) add(view, ResourceName, placers.get(id) || null, id);
   else keys.set(id, undefined);
+  placers.delete(id);
 }
+// placers of jammers that did not come back (the server restarted)
+for (const id of placers.keys()) DeleteResourceKvpNoSync(PLACER_KVP + id);
 
 // The item.
 
@@ -264,8 +278,7 @@ onClientEvent(
     if (!at || !inJammerReach(at, jammer.x, jammer.y, jammer.z)) return;
     if (!canHandle(source)) return;
     const owner = jammers.ownerOf(id) ?? ResourceName;
-    // Taken before the item is given: a give that fails puts it back, so a mover that misreports loses an item
-    // instead of handing out copies, and a second pickup meanwhile finds nothing.
+    // Taken before the item is given: a second pickup meanwhile finds nothing, and a give that fails puts it back.
     remove(id);
     if (await bridge.moveItem(source, ITEM, 1)) return;
     add(viewOf(jammer), owner, jammer.placedBy, id);

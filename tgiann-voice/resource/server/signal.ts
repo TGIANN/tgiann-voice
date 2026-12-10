@@ -19,6 +19,8 @@ import {
   towerBars,
   type SignalKind,
   type SignalSet,
+  type Tower,
+  type Zone,
 } from "common/signal";
 import { barsOf, playerBars } from "./bars";
 import { content } from "./content";
@@ -32,7 +34,8 @@ const log = createLogger(ResourceName);
  * gives 4 bars within its full range, then 3 / 2 / 1 in equal steps up to its max range; an interior takes the
  * settings' penalty off, a dead zone its own (the highest one counts); a jammer of the kind makes it 0. A kind whose
  * signal is off stays at 4 (jammers still cut it). Towers and zones come from `data/signal.json`, or from the scripts
- * that gave a set (`setSignalTowers`): while any does, theirs replace the file's. The client only says which
+ * that gave a set (`setSignalTowers`): a kind any script gives towers for takes the scripts' towers and zones for
+ * it, the other kind keeps the file's. The client only says which
  * interior it is in. A change goes to that player (`signal`), to the members who hear them (`groups`) and to other
  * resources (`tgiann-voice:signalChanged`).
  */
@@ -54,32 +57,45 @@ const scriptSets = new ByResource<string, SignalSet>({
 });
 let set: SignalSet = fileSet;
 
+/** The scripts' towers and zones, and the file's for a kind no script gives towers for. */
 function setChanged(): void {
-  if (scriptSets.size === 0) set = fileSet;
-  else {
-    const all = [...scriptSets.values()];
-    set = {
-      towers: all.flatMap((s) => s.towers),
-      zones: all.flatMap((s) => s.zones),
-    };
-  }
+  const sets = [...scriptSets.values()];
+  const towers = sets.flatMap((s) => s.towers);
+  const own = {
+    radio: towers.some((t) => t.radio),
+    phone: towers.some((t) => t.phone),
+  };
+  const fileRows = <T extends Tower | Zone>(rows: readonly T[]): T[] =>
+    rows.flatMap((row) => {
+      const radio = row.radio && !own.radio;
+      const phone = row.phone && !own.phone;
+      return radio || phone ? [{ ...row, radio, phone }] : [];
+    });
+  set = {
+    towers: [...towers, ...fileRows(fileSet.towers)],
+    zones: [...sets.flatMap((s) => s.zones), ...fileRows(fileSet.zones)],
+  };
   schedule();
 }
 
 /** The interior origin each player is in (their client's report); none outside. */
 const interiors = new PlayerMap<[number, number]>();
 const MLO_MATCH = 1;
+const NO_PENALTY: Record<SignalKind, number> = { radio: 0, phone: 0 };
 
-/** The highest dead zone penalty at a point (at least the interior one inside an interior). */
+/** The highest dead zone penalty of each kind at a point (at least the interior one inside an interior). */
 function penaltyAt(
   x: number,
   y: number,
   z: number,
   interior: [number, number] | undefined,
-): number {
-  let penalty = interior ? content.settings.signalInteriorPenalty : 0;
+): Record<SignalKind, number> {
+  const base = interior ? content.settings.signalInteriorPenalty : 0;
+  const penalty = { radio: base, phone: base };
   for (const zone of set.zones) {
-    if (zone.penalty <= penalty) continue;
+    const radio = zone.radio && zone.penalty > penalty.radio;
+    const phone = zone.phone && zone.penalty > penalty.phone;
+    if (!radio && !phone) continue;
     let inside: boolean;
     if (zone.type === "mlo")
       inside =
@@ -92,7 +108,9 @@ function penaltyAt(
       const dz = z - zone.z;
       inside = dx * dx + dy * dy + dz * dz <= zone.radius * zone.radius;
     }
-    if (inside) penalty = zone.penalty;
+    if (!inside) continue;
+    if (radio) penalty.radio = zone.penalty;
+    if (phone) penalty.phone = zone.penalty;
   }
   return penalty;
 }
@@ -132,12 +150,16 @@ function measure(
   const penalty =
     (wantRadio && radio > 0) || (wantPhone && phone > 0)
       ? penaltyAt(x, y, z, interior)
-      : 0;
-  const bars = (jammed: boolean, wanted: boolean, best: number) =>
-    jammed ? 0 : wanted ? Math.max(0, best - penalty) : FULL_BARS;
+      : NO_PENALTY;
+  const bars = (
+    kind: SignalKind,
+    jammed: boolean,
+    wanted: boolean,
+    best: number,
+  ) => (jammed ? 0 : wanted ? Math.max(0, best - penalty[kind]) : FULL_BARS);
   return {
-    radio: bars(jam.radio, wantRadio, radio),
-    phone: bars(jam.phone, wantPhone, phone),
+    radio: bars("radio", jam.radio, wantRadio, radio),
+    phone: bars("phone", jam.phone, wantPhone, phone),
   };
 }
 
@@ -169,6 +191,7 @@ function pass(): void {
       measure(at[0], at[1], at[2], interiors.get(player.source), jammers),
     );
   }
+  speakers.flush();
 }
 
 const needed = (): boolean => {
@@ -189,6 +212,7 @@ function refresh(): void {
   if (!on) {
     for (const source of Array.from(playerBars.keys()))
       apply(source, { radio: FULL_BARS, phone: FULL_BARS });
+    speakers.flush();
     return;
   }
   if (!job) {

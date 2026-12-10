@@ -42,7 +42,7 @@ The release zip is built and ready, no build tools needed. The source builds wit
 - pma-voice's convars still work (`voice_defaultVoiceMode`, `voice_enableRadios`, `voice_defaultRadioVolume`, `voice_enableSubmix`, `voice_enableRadioAnim`, ...): a convar fills a setting that `settings.json` leaves at its default.
 - `setr tgiann-voice:locale "en"`: the language, a file in `locales/`. Translations are welcome.
 - `set tgiann-voice:framework "auto"`: which framework bridge runs (`esx`, `qb`, `qbx` or `none`); `auto` picks the running framework. The bridge attaches when the framework starts, also after TGIANN Voice, and lets go when it stops.
-- `data/signal.json`: the cell towers and dead zones (`data/schemas/signal.schema.json`). The signal is off by default: turn on `signalPhone` and / or `signalRadio` in `settings.json`. Jammers are on by default; the `jammer*` settings set their radius, battery and what they block.
+- `data/signal.json`: the cell towers and dead zones (`data/schemas/signal.schema.json`). The signal is off by default: turn on `signalPhone` and / or `signalRadio` in `settings.json`. Jammers are on by default; the `jammer*` settings set their radius, battery and what they block. `jammerPerPlayer` is how many one player keeps down at once; there is no limit for the whole server, and jammers scripts add (`addJammer`) do not count.
 - Item rules (radio, megaphone) apply only to items the inventory defines: the console says so at start when `radio` is missing.
 
 Restart the resource after editing these files. A framework or admin panel resource can also change the config live through the `setConfig` export (below).
@@ -98,7 +98,7 @@ The server measures every player's bars (0 to 4) for the radio and for calls fro
 | Export | Side | What it does |
 |---|---|---|
 | `getPlayerSignal(source, kind)` | server | Bars of `"radio"` or `"phone"`; without `kind`, `{ radio, phone }`. |
-| `setSignalTowers({ towers, zones })` | server | Your script's towers and dead zones (same rows as `data/signal.json`). While any script gave a set, those replace the file's; `nil` takes yours back, and it goes when your script stops. |
+| `setSignalTowers({ towers, zones })` | server | Your script's towers and dead zones (same rows as `data/signal.json`, `kinds` on both). A kind any script gives towers for uses the scripts' towers and zones; the other kind keeps the file's. `nil` takes yours back, and it goes when your script stops. |
 | `addJammer({ x, y, z, radius, radio, phone, prop, minutes })` | server | A jammer owned by your script; returns its id. `radius`, `radio` and `phone` default to the settings, `prop = true` draws the jammer model, `minutes` (0 = until removed) is its battery. It goes when your script stops. |
 | `removeJammer(id)`, `getJammers()` | server | Removes one of your jammers; lists every jammer. |
 | `getSignal(kind)` | client | This player's bars, as above. |

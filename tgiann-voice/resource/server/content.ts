@@ -29,6 +29,10 @@ function publish<T>(group: GlobalGroup<T>, next: Record<string, T>): void {
     if (!same(group.get(id), value)) group.set(id, value);
 }
 
+/** Every setting as the server runs it (checked and with defaults), so other scripts can read the keys as they are. */
+const published = (settings: Settings): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(settings));
+
 /** A frequency span whose `from` is above its `to` is left out (and logged). */
 function readChannels(rows: ConfigData["channels"]): Map<string, Frequency> {
   const valid: Record<string, Record<string, unknown>> = {};
@@ -64,7 +68,7 @@ class Content {
     };
     this.settings = readSettings(this.data.settings);
     this.frequencies = readChannels(this.data.channels);
-    publish(settingKeys, this.data.settings);
+    publish(settingKeys, published(this.settings));
     publish(channelKeys, this.data.channels);
   }
 
@@ -85,10 +89,10 @@ class Content {
       channels:
         channels === undefined ? this.data.channels : readChannelRows(channels),
     };
-    if (next.settings) publish(settingKeys, this.data.settings);
     if (channels !== undefined) publish(channelKeys, this.data.channels);
     if (next.settings) {
       this.settings = readSettings(this.data.settings);
+      publish(settingKeys, published(this.settings));
       for (const listener of this.settingsListeners)
         listener(this.settings, old);
     }

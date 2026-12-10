@@ -29,6 +29,9 @@ export interface Zone {
   z: number;
   radius: number;
   penalty: number;
+  /** The kinds it cuts; both when a row does not say. */
+  radio: boolean;
+  phone: boolean;
 }
 
 /** Towers and dead zones in one set: the data file's, or what scripts gave (`setSignalTowers`). */
@@ -82,6 +85,7 @@ export function readZone(value: unknown): Zone | null {
     z: num(value.z, 0, -1000, 3000),
     radius: num(value.radius, 100, 1, 5000),
     penalty: Math.round(num(value.penalty, 4, 1, 4)),
+    ...readKinds(value),
   };
 }
 

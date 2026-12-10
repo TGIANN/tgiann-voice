@@ -53,8 +53,8 @@ class Effects {
   };
   /** Talkers whose effect is on now; talking again within 250 ms keeps the filter. */
   private readonly active = new Map<number, EffectKind>();
-  /** Talkers this client gave the weak signal filter (only those get their submix put back). */
-  private readonly weak = new Set<number>();
+  /** Talkers this client gave a submix (radio / phone / weak signal filter): only those get theirs put back. */
+  private readonly filtered = new Set<number>();
 
   setup(enabled: boolean): void {
     this.enabled = enabled;
@@ -103,10 +103,12 @@ class Effects {
     if (kind === "radio" && state.call.has(serverId))
       return this.toggle(serverId, true, "phone");
     this.active.delete(serverId);
-    this.weak.delete(serverId);
     MumbleSetVolumeOverrideByServerId(serverId, -1);
+    // a kind a script took over keeps that script's filter
+    if (!this.filtered.has(serverId)) return;
     setTimeout(() => {
-      if (!this.active.has(serverId)) this.restore(serverId);
+      if (!this.active.has(serverId) && this.filtered.delete(serverId))
+        this.restore(serverId);
     }, 250);
   }
 
@@ -157,9 +159,8 @@ class Effects {
       : this.submixOf(filter);
     if (submix >= 0) {
       MumbleSetSubmixForServerId(serverId, submix);
-      if (weak) this.weak.add(serverId);
-      else this.weak.delete(serverId);
-    } else if (this.weak.delete(serverId)) this.restore(serverId);
+      this.filtered.add(serverId);
+    } else if (this.filtered.delete(serverId)) this.restore(serverId);
   }
 
   private volume(kind: EffectKind): number {
