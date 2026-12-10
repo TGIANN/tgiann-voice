@@ -53,15 +53,18 @@ onClientEvent(
 onClientEvent(
   EVENTS.radioListen,
   {
-    args: ([ch, on]) =>
-      isChannel(ch) && typeof on === "boolean" ? [ch, on] : null,
+    args: ([ch, on, active]) =>
+      isChannel(ch) && typeof on === "boolean"
+        ? [ch, on, active === true]
+        : null,
     rate: perSecond(2),
   },
-  (source, channel, on) => {
+  (source, channel, on, active) => {
     if (!on) return groups.listen(source, channel, false);
     if (lacksRadio(source)) return false;
     const joined = groups.listen(source, channel, true);
     if (joined) noteRadioJoin(source, channel);
+    if (joined && active) groups.setActive(source, channel);
     return joined;
   },
 );

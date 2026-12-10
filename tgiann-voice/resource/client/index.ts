@@ -9,3 +9,4 @@ import "./megaphone";
 import "./face";
 import "./jammer";
 import "./signal";
+import "./toko";

@@ -65,6 +65,16 @@ add_ace group.admin command.voicedebug allow
 
 TGIANN Voice provides `pma-voice` (and `mumble-voip`, `tokovoip`), answers pma-voice's client and server exports under both names, and sends and accepts pma-voice's events with the same payloads. Its own exports add several radio frequencies, script ranges, loudspeakers and submixes: see `resource/server/exports.ts` and `resource/client/exports.ts`.
 
+### TokoVoip compatibility
+
+Scripts written for TokoVoip work without TeamSpeak: TGIANN Voice answers `exports.tokovoip_script` (also `tokovoip`, `toko-voip`) and TokoVoip's events on Mumble.
+
+- Channels: up to 100, or joined with `radio = true`, a channel is a radio frequency; every joined frequency is heard and the last joined is talked on (`setPlayerData(id, "radio:channel", ch)` switches). A higher channel is a call.
+- Client exports: `addPlayerToRadio(channel, radio?)`, `removePlayerFromRadio(channel)`, `isPlayerInChannel(channel)`, `setRadioVolume(dB)` (0 full, -6 half), `getPlayerData(serverId, key)`, `setPlayerData(serverId, key, data, shared?)`, `refreshAllPlayerData()`, `SetTokoProperty(key, value)` (`radioEnabled`, `radioAnim`, `radioClickMaxChannel`).
+- Player data: `voip:talking`, `voip:mode` (1 normal, 2 whisper, 3 shout), `radio:channel`, `radio:talking` and `voip:pluginStatus` (always 3) come from the voice itself. Other keys stay on the client, or with `shared` go to every client through the player's state bag `toko:<key>` (key up to 64 characters, value up to 1 KB).
+- Events: client `TokoVoip:addPlayerToRadio`, `TokoVoip:removePlayerFromRadio`, `TokoVoip:setRadioVolume`, `Tokovoip:setPlayerData`; server `TokoVoip:addPlayerToRadio(channel, serverId, radio?)`, `TokoVoip:removePlayerFromRadio(channel, serverId)`, `TokoVoip:removePlayerFromAllRadio(serverId)`, `Tokovoip:setPlayerData(serverId, key, data, shared)`. From a server script they act on the player given; sent by a client they act only on that client, with the radio item and call checks of the voice (a client cannot put another player in a channel, which TokoVoip allowed).
+- Not carried over: TeamSpeak settings, the blocking screen, `updateVoipTargetPed` (spectating) and TokoVoip's own keybinds (TGIANN Voice's keys are used).
+
 ### Radio and phone scripts
 
 A radio or phone script with its own sound, item or routing tells TGIANN Voice so; each of these goes back when that script stops.

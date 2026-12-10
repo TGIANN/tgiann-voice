@@ -94,9 +94,9 @@ class Radio {
     if (state.settings.radio) emitNet(PMA.setPlayerRadio, channel);
   }
 
-  /** Hear one more frequency (the settings limit how many), or leave one. */
-  listen(channel: number, on: boolean): void {
-    if (state.settings.radio) emitNet(EVENTS.radioListen, channel, on);
+  /** Hear one more frequency (the settings limit how many) and with `active` talk on it, or leave one. */
+  listen(channel: number, on: boolean, active = false): void {
+    if (state.settings.radio) emitNet(EVENTS.radioListen, channel, on, active);
   }
 
   /** Talk on another joined frequency. */

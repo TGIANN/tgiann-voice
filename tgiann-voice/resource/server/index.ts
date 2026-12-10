@@ -10,3 +10,4 @@ import "./radioItem";
 import "./megaphone";
 import "./jammers";
 import "./signal";
+import "./toko";
