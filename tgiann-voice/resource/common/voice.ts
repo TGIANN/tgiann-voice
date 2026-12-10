@@ -22,6 +22,8 @@ export const EVENTS = {
   signal: "tgiann-voice:signal",
   /** server -> client: (id, kind, bars) of a radio talker or call member, for the receiving side's effect. */
   peerSignal: "tgiann-voice:peerSignal",
+  /** client -> server: send my bars now (once at the client's start: a change sent before its handler existed is lost). */
+  signalSync: "tgiann-voice:signalSync",
   /** client -> server: the origin (x, y) of the interior the player is in, or nothing outside. */
   interior: "tgiann-voice:interior",
   /** server -> client: the jammer item was used, place one in front of the player. */

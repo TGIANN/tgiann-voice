@@ -181,6 +181,18 @@ onClientEvent(
   },
 );
 
+onClientEvent(
+  EVENTS.signalSync,
+  (source) =>
+    emitNet(
+      EVENTS.signal,
+      source,
+      barsOf(source, "radio"),
+      barsOf(source, "phone"),
+    ),
+  { rate: { count: 1, windowMs: 1000 } },
+);
+
 refresh();
 
 /** For `voicedebug`. */

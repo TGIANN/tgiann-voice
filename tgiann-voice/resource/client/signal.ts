@@ -102,6 +102,7 @@ class Signal {
 
 export const signal = new Signal();
 signal.start();
+emitNet(EVENTS.signalSync);
 
 /** The interior this player is in, told to the server only when it changes (a dead zone may be one interior). */
 let interior = 0;

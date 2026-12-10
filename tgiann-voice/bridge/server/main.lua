@@ -70,12 +70,14 @@ end
 ---@return boolean
 function VoiceBridge.oxMoveItem(source, item, delta)
     if not VoiceBridge.oxRunning() then return false end
-    local inventory = exports.ox_inventory
     local ok, done = pcall(function()
         if delta > 0 then
-            return inventory:CanCarryItem(source, item, delta) and inventory:AddItem(source, item, delta) == true
+            local canCarry = VoiceBridge.export("ox_inventory", "CanCarryItem")
+            local addItem = VoiceBridge.export("ox_inventory", "AddItem")
+            return canCarry and addItem and canCarry(source, item, delta) and addItem(source, item, delta) == true
         end
-        return inventory:RemoveItem(source, item, -delta) == true
+        local removeItem = VoiceBridge.export("ox_inventory", "RemoveItem")
+        return removeItem and removeItem(source, item, -delta) == true
     end)
     return ok and done == true
 end
