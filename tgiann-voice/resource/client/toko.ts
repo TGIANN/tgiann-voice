@@ -148,7 +148,7 @@ function setPlayerData(
   // the built-in keys scripts set: the talked-on channel and the range mode
   if (own && key === "radio:channel") {
     const channel = toChannel(data);
-    if (channel !== null && state.radios.has(channel)) radio.setActive(channel);
+    if (channel !== null) radio.setActive(channel);
     return;
   }
   if (own && key === "voip:mode") return setMode(data);

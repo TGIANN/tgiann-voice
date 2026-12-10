@@ -44,7 +44,12 @@ export function changeRadios(
 ): void {
   for (const [channel, on] of changes)
     if (!on) groups.listen(source, channel, false);
-  if (changes.some(([, on]) => on) && !lacksRadio(source))
+  // the radio item is asked about only for a frequency not held yet
+  const radios = players.get(source)?.radios;
+  if (
+    changes.some(([channel, on]) => on && !radios?.has(channel)) &&
+    !lacksRadio(source)
+  )
     for (const [channel, on] of changes)
       if (on && groups.listen(source, channel, true))
         noteRadioJoin(source, channel);
@@ -127,11 +132,14 @@ onClientEvent(
     rate: { count: 3 * RADIO_CHANGES.max, windowMs: 2 * RADIO_CHANGES.everyMs },
     share: {
       rate: membership,
-      cost: ([changes], source) => {
-        const radios = players.get(source)?.radios;
-        return changes.filter(
-          ([channel, on]) => on !== (radios?.has(channel) ?? false),
+      // the frequencies that really change, and the talked-on one when it changes
+      cost: ([changes, active], source) => {
+        const player = players.get(source);
+        if (!player) return 0;
+        const changed = changes.filter(
+          ([channel, on]) => on !== player.radios.has(channel),
         ).length;
+        return changed + (active !== 0 && active !== player.radio ? 1 : 0);
       },
     },
   },

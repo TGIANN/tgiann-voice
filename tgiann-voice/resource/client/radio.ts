@@ -109,7 +109,7 @@ class Radio {
    * same tick go to the server as one request, at most one per `RADIO_CHANGES.everyMs`, so a burst is never dropped.
    */
   listen(channel: number, on: boolean, active = false): void {
-    if (!state.settings.radio) return;
+    if (!state.settings.radio || channel === 0) return;
     this.changes.delete(channel);
     this.changes.set(channel, on);
     if (on && active) this.changeActive = channel;
