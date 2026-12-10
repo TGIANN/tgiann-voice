@@ -4,6 +4,8 @@ Proximity voice, radio and phone calls for FiveM. Runs on FiveM Legacy (Mumble) 
 
 Free and open source (GPL-3.0). Works with ESX, QBCore, Qbox and Kora out of the box, and with any other framework through a small bridge file.
 
+![One voice resource for proximity, radio, calls, megaphone, cell signal and jammers](docs/images/architecture.svg)
+
 ## Features
 
 - Proximity voice with up to 6 ranges; the active range is in pma-voice's `proximity` state bag, so HUDs keep working.
@@ -102,6 +104,10 @@ Several scripts may hold the same kind; TGIANN Voice's own goes back when the la
 | `setVoiceTargets(players)` | client | For a script that routes its own audio on Mumble: the players who must hear this player (a list of server ids or a `{ [serverId] = true }` table), kept in the voice target until the next call; `nil` or empty clears it. |
 
 ### Signal and jammers
+
+![Bars around a tower, a jammer cuts them to 0, a voice uses the lower bars of both ends](docs/images/signal.svg)
+
+![A jammer placed on the ground with its pick-up prompt](docs/images/jammer.jpg)
 
 The server measures every player's bars (0 to 4) for the radio and for calls from where they stand: the best tower that carries the kind, minus the interior penalty or the highest dead zone penalty; inside a jammer of that kind, 0. A voice reaches a listener with the lower bars of the two ends: 4 is full volume, 3 to 1 get quieter (`signalVolumes`), 1 also gets a broken filter, 0 is silent. With no radio signal the player cannot talk on the radio.
 
