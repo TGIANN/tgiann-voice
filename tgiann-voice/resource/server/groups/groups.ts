@@ -1,4 +1,4 @@
-import { bridge } from "lib/server";
+import { bridge, PlayerMap } from "lib/server";
 import { EVENTS, Locale, PMA } from "common";
 import { FULL_BARS, type SignalKind } from "common/signal";
 import { barsOf, cutOff } from "../bars";
@@ -20,6 +20,15 @@ export class Groups {
   private readonly callListeners: Array<(source: number, old: number) => void> =
     [];
   private readonly radioLeftListeners: Array<(source: number) => void> = [];
+  /**
+   * Frequencies a player may not be on yet but has not lost: kept over a restart of tgiann-voice, or left while no
+   * bridge knew who they are (their framework stopped, they left their character). Given back by `restoreHeld` once
+   * they may join; the player's own choice (`setRadio`, `listen`) or a drop forgets them.
+   */
+  private readonly held = new PlayerMap<{
+    channels: number[];
+    active: number;
+  }>();
 
   constructor(
     private readonly players: Players,
@@ -30,6 +39,7 @@ export class Groups {
 
   /** The active frequency (replaces the old active one); 0 leaves every frequency. */
   setRadio(source: number, channel: number): void {
+    this.held.delete(source);
     const player = this.players.get(source);
     if (!player || !content.settings.radio) return;
     if (channel === 0) {
@@ -52,6 +62,11 @@ export class Groups {
 
   /** Hear one more frequency without talking on it (up to the settings' limit), or leave one. */
   listen(source: number, channel: number, on: boolean): boolean {
+    this.held.delete(source);
+    return this.setListening(source, channel, on);
+  }
+
+  private setListening(source: number, channel: number, on: boolean): boolean {
     const player = this.players.get(source);
     if (!player || !content.settings.radio || channel === 0) return false;
     if (!on) {
@@ -199,23 +214,73 @@ export class Groups {
   }
 
   /**
-   * Jobs, duty or spans changed: leave the frequencies the access rules no longer allow. Answers the one to give back
-   * later (the talked-on one, else the first left), 0 when none was left. Told only to a player a bridge knows: one
-   * nobody reported yet is not refused, only unknown.
+   * Jobs, duty or spans changed: leave the frequencies the access rules no longer allow. A player a bridge knows is
+   * told; one nobody reported is not refused, only unknown, so what they left is held for `restoreHeld`.
    */
-  recheck(source: number): number {
+  recheck(source: number): void {
     const player = this.players.get(source);
-    if (!player) return 0;
+    if (!player) return;
     const active = player.radio;
-    let kept = 0;
-    for (const channel of Array.from(player.radios)) {
-      if (checks.jobAllows(source, channel)) continue;
-      if (kept === 0 || channel === active) kept = channel;
-      this.listen(source, channel, false);
-    }
-    if (kept !== 0 && bridge.loaded(source))
-      bridge.notify(source, Locale("NOTIFY_RADIO_REVOKED"), "error");
-    return kept;
+    const left: number[] = [];
+    for (const channel of Array.from(player.radios))
+      if (
+        !checks.jobAllows(source, channel) &&
+        this.setListening(source, channel, false)
+      )
+        left.push(channel);
+    if (left.length === 0) return;
+    if (bridge.loaded(source))
+      return bridge.notify(source, Locale("NOTIFY_RADIO_REVOKED"), "error");
+    this.hold(source, left, left.includes(active) ? active : 0);
+  }
+
+  /** Keeps frequencies for `restoreHeld` (added to what is held already); `active` is the one to talk on again. */
+  hold(source: number, channels: number[], active: number): void {
+    const held = this.held.get(source);
+    const all = new Set([...(held?.channels ?? []), ...channels]);
+    this.held.set(source, {
+      channels: [...all],
+      active: active !== 0 ? active : (held?.active ?? 0),
+    });
+  }
+
+  /** Forgets what a player holds (a bridge knows them and they may not join: refused, not unknown). */
+  forgetHeld(source: number): void {
+    this.held.delete(source);
+  }
+
+  /** Players with held frequencies. */
+  holders(): number[] {
+    return Array.from(this.held.keys());
+  }
+
+  /** The held frequencies the player may join now (access rules and scripts' checks; the caller checks items). */
+  joinableHeld(source: number): number[] {
+    const held = this.held.get(source);
+    if (!held || !content.settings.radio) return [];
+    return held.channels.filter((channel) =>
+      checks.canJoinRadio(source, channel),
+    );
+  }
+
+  /** Gives back held frequencies (from `joinableHeld`); answers the ones joined. What is still refused stays held. */
+  restoreHeld(source: number, channels: number[]): number[] {
+    const held = this.held.get(source);
+    const player = this.players.get(source);
+    if (!held || !player) return [];
+    const joined = channels.filter(
+      (channel) =>
+        player.radios.has(channel) || this.setListening(source, channel, true),
+    );
+    if (joined.includes(held.active)) this.activate(player, held.active);
+    const rest = held.channels.filter((channel) => !joined.includes(channel));
+    if (rest.length === 0) this.held.delete(source);
+    else
+      this.held.set(source, {
+        channels: rest,
+        active: joined.includes(held.active) ? 0 : held.active,
+      });
+    return joined;
   }
 
   /** The player left: tell the members of their frequencies and call. */
