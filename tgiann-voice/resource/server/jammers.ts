@@ -150,6 +150,8 @@ const placed = new PlayerMap<Set<string>>({
 /** Item uses waiting for the client's spot (game timer until it is accepted). */
 const pending = new PlayerMap<number>();
 const uses = new Cooldowns();
+/** Item jammers whose pickup is giving the item right now. */
+const picking = new Set<string>();
 const REACH = 3;
 let warnedNoMover = false;
 
@@ -204,14 +206,14 @@ onClientEvent(
     },
     rate: { count: 2, windowMs: 1000 },
   },
-  (source, x, y, z, heading) => {
+  async (source, x, y, z, heading) => {
     const until = pending.get(source);
     pending.delete(source);
     if (until === undefined || until < GetGameTimer() || !itemOn()) return;
     if (!near(source, x, y, z)) return;
     if ((placed.get(source)?.size ?? 0) >= content.settings.jammerPerPlayer)
       return;
-    if (!bridge.moveItem(source, ITEM, -1)) return;
+    if (!(await bridge.moveItem(source, ITEM, -1))) return;
     const s = content.settings;
     add(
       {
@@ -239,13 +241,20 @@ onClientEvent(
     args: ([id]) => (typeof id === "string" && id.length <= 16 ? [id] : null),
     rate: { count: 2, windowMs: 1000 },
   },
-  (source, id) => {
+  async (source, id) => {
     const jammer = jammers.get(id);
-    if (!jammer?.pickup || !near(source, jammer.x, jammer.y, jammer.z)) return;
+    if (!jammer?.pickup || picking.has(id)) return;
+    if (!near(source, jammer.x, jammer.y, jammer.z)) return;
     if (!bridge.handsFree(source)) return;
-    if (!bridge.moveItem(source, ITEM, 1))
-      return bridge.notify(source, Locale("NOTIFY_JAMMER_FULL"), "error");
-    remove(id);
+    // One pickup at a time per jammer: two players taking it during the give would get two items.
+    picking.add(id);
+    try {
+      if (!(await bridge.moveItem(source, ITEM, 1)))
+        return bridge.notify(source, Locale("NOTIFY_JAMMER_FULL"), "error");
+      remove(id);
+    } finally {
+      picking.delete(id);
+    }
   },
 );
 

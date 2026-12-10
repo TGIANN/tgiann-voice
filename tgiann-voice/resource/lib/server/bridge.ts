@@ -147,12 +147,16 @@ export const bridge = {
 
   /**
    * Gives (`delta` > 0) or takes (`delta` < 0) items; true only when the inventory did it (a full inventory, a missing
-   * item or no inventory bridge is false).
+   * item or no inventory bridge is false). Awaited: a Lua mover whose inventory call yields answers with a Promise.
    */
-  moveItem(source: number, item: string, delta: number): boolean {
+  async moveItem(
+    source: number,
+    item: string,
+    delta: number,
+  ): Promise<boolean> {
     if (!itemMover || delta === 0) return false;
     try {
-      return itemMover.fn(source, item, delta) === true;
+      return (await itemMover.fn(source, item, delta)) === true;
     } catch (error) {
       log.error(`the item mover failed for ${source} (${item})`, error);
       return false;
