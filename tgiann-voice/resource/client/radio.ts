@@ -1,9 +1,4 @@
-import {
-  cache,
-  Keybind,
-  onServerEvent,
-  TickLoop,
-} from "lib/client";
+import { cache, Keybind, onServerEvent, TickLoop } from "lib/client";
 import { EVENTS, Locale, PMA } from "common";
 import { radioAnim } from "./anim";
 import { effects, micClick } from "./effects";
@@ -83,12 +78,12 @@ class Radio {
     );
   }
 
-  /** pma-voice `setRadioChannel`: the active frequency; 0 leaves every frequency. The server answers with the result. */
+  /** The active frequency; 0 leaves every frequency. The server answers with the result. */
   setChannel(channel: number): void {
     if (state.settings.radio) emitNet(PMA.setPlayerRadio, channel);
   }
 
-  /** Hear one more frequency (the panel limits how many), or leave one. */
+  /** Hear one more frequency (the settings limit how many), or leave one. */
   listen(channel: number, on: boolean): void {
     if (state.settings.radio) emitNet(EVENTS.radioListen, channel, on);
   }

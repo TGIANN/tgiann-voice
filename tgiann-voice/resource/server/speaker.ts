@@ -1,4 +1,4 @@
-import { every, PlayerMap, playersNear } from "lib/server";
+import { every, playerPositions, PlayerMap, playersNear } from "lib/server";
 import { EVENTS } from "common";
 import { content } from "./content";
 import type { Groups } from "./groups/groups";
@@ -81,10 +81,12 @@ export class Speakers {
 
   private update(): void {
     const radius = content.settings.speakerRadius;
+    // every position read once for all holders
+    const positions = this.holders.size > 0 ? playerPositions() : new Map();
     for (const [source, holder] of this.holders) {
       const members = this.groups.callMembers(holder.call);
       const near = new Set(
-        playersNear(source, radius).filter(
+        playersNear(positions, source, radius).filter(
           (id) => id !== source && !members.has(id),
         ),
       );

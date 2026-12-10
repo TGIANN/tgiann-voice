@@ -9,22 +9,29 @@ import { groups, mutes, players } from "./state";
 
 const log = createLogger(ResourceName);
 
-/** Admin commands: pma-voice's `/muteply` and the voice state dump. */
+/** Admin commands: `/muteply` and the voice state dump. */
 export function registerCommands(
   players: Players,
   groups: Groups,
   mutes: Mutes,
   router: Router,
 ): void {
-  // Restricted commands: ACE `command.muteply` / `command.voicedebug` (pma-voice's way; add_ace group.admin command.muteply allow).
+  // Restricted commands: ACE `command.muteply` / `command.voicedebug` (add_ace group.admin command.muteply allow).
   RegisterCommand(
     "muteply",
     (source: number, args: string[]) => {
       const target = Number(args[0]);
       const seconds = args[1] === undefined ? 900 : Number(args[1]);
-      if (!Number.isInteger(target) || !GetPlayerName(String(target)) || !Number.isFinite(seconds)) {
+      if (
+        !Number.isInteger(target) ||
+        !GetPlayerName(String(target)) ||
+        !Number.isFinite(seconds)
+      ) {
         const usage = `/muteply <${Locale("COMMAND_P_ID")}> [${Locale("COMMAND_P_SECONDS")}]`;
-        if (source > 0) emitNet("chat:addMessage", source, { args: [Locale("COMMAND_MUTE"), usage] });
+        if (source > 0)
+          emitNet("chat:addMessage", source, {
+            args: [Locale("COMMAND_MUTE"), usage],
+          });
         else log.warn(usage);
         return;
       }
@@ -32,11 +39,6 @@ export function registerCommands(
     },
     true,
   );
-  emit("chat:addSuggestion", "/muteply", Locale("COMMAND_MUTE"), [
-    { name: "id", help: Locale("COMMAND_P_ID") },
-    { name: "seconds", help: Locale("COMMAND_P_SECONDS") },
-  ]);
-
   RegisterCommand(
     "voicedebug",
     () => {

@@ -70,7 +70,7 @@ class Submixes {
     return id;
   }
 
-  /** A submix another script made with CreateAudioSubmix itself (pma-voice `registerCustomSubmix`). */
+  /** A submix another script made with CreateAudioSubmix itself. */
   register(name: string, id: number, owner: string): void {
     if (id >= 0) this.entries.set(name, { id, owner });
   }

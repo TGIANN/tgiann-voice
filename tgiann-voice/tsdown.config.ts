@@ -28,7 +28,11 @@ export default defineConfig([
     platform: "node",
     format: "cjs",
     // Names and lines stay, so FXServer's error lines stay readable without a map.
-    minify: { compress: true, mangle: false, codegen: { removeWhitespace: false } },
+    minify: {
+      compress: true,
+      mangle: false,
+      codegen: { removeWhitespace: false },
+    },
     outputOptions: {
       ...shared.outputOptions,
       // FXServer wraps server scripts in CommonJS; its `exports` parameter hides FiveM's `exports` function.

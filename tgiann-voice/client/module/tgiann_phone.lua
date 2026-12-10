@@ -1,2 +1,1 @@
--- Not loaded. tgiann-phone checks that this file exists in pma-voice (tgiann-voice provides pma-voice and
--- handles tgiann-phone:voiceTargets itself, so no custom pma-voice file is needed).
+-- Not loaded: a phone script checks that this file exists in its voice resource. tgiann-voice handles its events itself.

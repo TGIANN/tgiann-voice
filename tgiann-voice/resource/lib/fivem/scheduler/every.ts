@@ -79,7 +79,6 @@ class ScheduledJob implements Job {
   }
 }
 
-
 /**
  * Runs `fn` every `ms` milliseconds (0 = every frame) from the resource's one scheduler tick; replaces `setInterval`
  * and `setTick` for periodic work. A throwing (or rejecting) job is logged with its name and keeps running; the others

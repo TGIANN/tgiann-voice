@@ -1,2 +1,1 @@
--- Not loaded. tgiann-radio-v2 checks that this file exists in pma-voice (tgiann-voice provides pma-voice and
--- handles tgiann-radio-v2:setRadioPressed itself, so no custom pma-voice file is needed).
+-- Not loaded: a radio script checks that this file exists in its voice resource. tgiann-voice handles its events itself.

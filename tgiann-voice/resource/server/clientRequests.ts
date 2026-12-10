@@ -30,7 +30,7 @@ onClientEvent(
   { args: toIndex, rate: perSecond(2) },
   (source, index) => players.setMode(source, index),
 );
-// Clients pick panel ranges only; a script range from a client is taken on Mumble (its audio is client-routed
+// Clients pick the settings' ranges only; a script range from a client is taken on Mumble (its audio is client-routed
 // anyway), never on Enhanced, where the server would carry the voice that far.
 onClientEvent(
   EVENTS.setRange,
@@ -79,7 +79,7 @@ onClientEvent(
     groups.setRadioTalking(source, talking);
   },
 );
-// Joining a call from the client needs a phone script's check (or the panel's switch); hanging up is always allowed.
+// Joining a call from the client needs a phone script's check (or the settings' switch); hanging up is always allowed.
 onClientEvent(
   PMA.setPlayerCall,
   { args: toChannelArg, rate: perSecond(2) },

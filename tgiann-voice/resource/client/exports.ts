@@ -24,7 +24,7 @@ const channelArg = (value: unknown): number => {
   return channel;
 };
 
-/** pma-voice `setVolume`: 0-100, one kind or both. */
+/** Volume 0-100, one kind or both. */
 function setVolume(volume: unknown, kind?: "radio" | "phone"): void {
   if (typeof volume !== "number" || volume < 0 || volume > 100)
     throw new Error("'volume' expected a number from 0 to 100");
@@ -88,7 +88,7 @@ export function registerClientExports(): void {
     radioAnim.setDisabled(disabled === true),
   );
 
-  // Newer pma-voice: several resources can turn the radio off without undoing each other.
+  // Several resources can turn the radio off without undoing each other.
   both("addRadioDisableBit", (bit: unknown) => {
     if (typeof bit === "number") state.radioDisableBits |= bit;
   });
@@ -96,7 +96,7 @@ export function registerClientExports(): void {
     if (typeof bit === "number") state.radioDisableBits &= ~bit;
   });
 
-  // Several frequencies at once (like tgiann-radio): hear every joined one, talk on the active one.
+  // Several frequencies at once: hear every joined one, talk on the active one.
   registerExport("addRadioChannel", (channel: unknown) =>
     radio.listen(channelArg(channel), true),
   );

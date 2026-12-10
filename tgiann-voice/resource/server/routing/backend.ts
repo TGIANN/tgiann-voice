@@ -9,7 +9,7 @@ import type { Router } from "./router";
 
 const log = createLogger(ResourceName);
 
-/** The panel's choice; `auto` asks the server whether it has the Enhanced voice API. */
+/** The settings' choice; `auto` asks the server whether it has the Enhanced voice API. */
 function chooseBackend(): Backend {
   const wanted = content.settings.backend;
   const enhanced = wanted !== "mumble" && hasEnhancedVoice();

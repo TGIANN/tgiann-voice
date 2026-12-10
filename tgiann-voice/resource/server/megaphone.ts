@@ -12,7 +12,7 @@ import { content } from "./content";
 import { players } from "./state";
 
 /**
- * The megaphone (whip_voice server/megaphone.lua, LGPL-3.0): using the `megaphone` item raises it, and the server sets
+ * The megaphone: using the `megaphone` item raises it, and the server sets
  * the player's range to the config's `megaphoneRange` (both backends, through the same script range as
  * `setPlayerRange`); using it again, the client saying the hold ended, or the server's own check lowers it and gives
  * the range back. The item gone lowers it at once (a bridge's item count report). The

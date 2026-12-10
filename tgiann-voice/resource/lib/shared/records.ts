@@ -1,4 +1,4 @@
-/** A reader of one panel record: the parsed value, or null to leave the record out. */
+/** A reader of one config record: the parsed value, or null to leave the record out. */
 export type RecordReader<T> = (
   key: string,
   raw: Record<string, unknown>,

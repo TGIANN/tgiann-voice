@@ -1,4 +1,4 @@
-/** Small readers for panel content (`data/*.json`): every one returns the fallback when the value is missing or wrong. */
+/** Small readers for config content (`data/*.json`): every one returns the fallback when the value is missing or wrong. */
 
 /** A finite number clamped to `[min, max]`, else the fallback. */
 export function num(

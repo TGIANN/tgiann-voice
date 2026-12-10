@@ -1,18 +1,12 @@
 /**
- * Helpers usable on client and server, no FiveM natives. Taken from @aicore8/lib (GPL-3.0, TGIANN) and cut down to
- * what tgiann-voice uses, so the resource runs without ai-core.
+ * Helpers usable on client and server, no FiveM natives.
  */
 
 import { isRecord } from "./record";
 
 export { sleep, waitFor } from "./wait";
 export { bool, int, num, record, str } from "./read";
-export {
-  decideAccess,
-  isPublic,
-  readAccess,
-  type AccessRule,
-} from "./access";
+export { decideAccess, isPublic, readAccess, type AccessRule } from "./access";
 export { readRecords, type RecordReader } from "./records";
 
 export { isRecord };
@@ -30,12 +24,14 @@ export function formatText(
 
 /** Client text made safe for the server console: one line, no control characters, no `^n` colour codes. */
 export function logSafe(text: string, max: number): string {
-  return text
-    .replace(/\r?\n/g, " | ")
-    // oxlint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f]/g, "")
-    .replace(/\^\d/g, "")
-    .slice(0, max);
+  return (
+    text
+      .replace(/\r?\n/g, " | ")
+      // oxlint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001f\u007f]/g, "")
+      .replace(/\^\d/g, "")
+      .slice(0, max)
+  );
 }
 
 /**

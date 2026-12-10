@@ -7,7 +7,7 @@ export class MumbleRouter implements Router {
 
   constructor() {
     // Native audio carries the radio / phone effects; sending range only keeps players who join Mumble directly from
-    // talking to everyone (pma-voice sets both the same way when none is set).
+    // talking to everyone (both are set the same way when none is set).
     SetConvarReplicated("voice_useNativeAudio", "true");
     SetConvarReplicated("voice_useSendingRangeOnly", "true");
   }

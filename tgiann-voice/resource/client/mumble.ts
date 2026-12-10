@@ -3,13 +3,13 @@ import { waitFor } from "lib/shared";
 import { log, proximityBag, state } from "./state";
 
 const TARGET = 1;
-/** pma-voice's offset for script channels: above every server id. */
+/** Offset of script channels: above every server id. */
 const SCRIPT_CHANNEL_BASE = 65535;
 
 type ProximityCheck = (player: number) => boolean;
 
 /**
- * Legacy voice (pma-voice's model): each client talks in its own Mumble channel (its server id) through voice target
+ * Legacy voice: each client talks in its own Mumble channel (its server id) through voice target
  * 1, re-targeted every 200 ms to the channels of players in range, plus call members always and radio members while
  * push-to-talk is held. `GetActivePlayers` only lists players in scope, so routing buckets separate voice by themselves.
  */
@@ -30,7 +30,7 @@ class MumbleVoice {
     const dz = this.z - (pos[2] ?? 0);
     return dx * dx + dy * dy + dz * dz < this.range2;
   };
-  /** A script's check (pma `overrideProximityCheck`), owned by its resource: its stop brings the default back. */
+  /** A script's proximity check, owned by its resource: its stop brings the default back. */
   private readonly checks = new ByResource<"check", ProximityCheck>();
 
   start(): void {
@@ -50,7 +50,7 @@ class MumbleVoice {
     MumbleSetTalkerProximity(this.distance());
   }
 
-  /** pma-voice `overrideProximityCheck(fn(player) -> boolean)`. */
+  /** A script decides who is in proximity (`fn(player) -> boolean`). */
   /** Called from the export: the calling resource owns the check. */
   setCheck(fn: unknown): void {
     if (typeof fn !== "function") return this.resetCheck();
@@ -61,7 +61,7 @@ class MumbleVoice {
     this.checks.delete("check");
   }
 
-  /** pma-voice `setVoiceState`: "channel" talks only in a script channel, "proximity" goes back. */
+  /** "channel" talks only in a script channel, "proximity" goes back. */
   async setVoiceState(mode: unknown, channel: unknown): Promise<void> {
     if (mode === "channel" && typeof channel === "number") {
       this.mode = "channel";
@@ -82,8 +82,8 @@ class MumbleVoice {
 
   /**
    * Who hears this player beyond proximity: call members and loudspeaker targets always, the active frequency while
-   * push-to-talk is held, and the players tgiann-phone / tgiann-radio-v2 route to (they add targets themselves; a
-   * refresh here would otherwise drop theirs).
+   * push-to-talk is held, and the players a radio or phone script routes to itself (a refresh here would otherwise
+   * drop theirs).
    */
   refreshPlayerTargets(): void {
     if (!this.started) return;

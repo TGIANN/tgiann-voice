@@ -10,7 +10,7 @@ import { state } from "./state";
  * switch is off, in a vehicle when not allowed there, or when a script turned it off for this player.
  */
 class RadioAnim {
-  /** pma-voice `toggleRadioAnim` / tgiann-voice `setRadioAnimDisabled`. */
+  /** Turns the radio animation off or on for this player. */
   disabled = false;
   private playing: Anim | null = null;
 

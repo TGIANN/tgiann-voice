@@ -1,6 +1,6 @@
 import { isRecord } from "lib/shared";
 
-/** A pma-voice member table from the server (`{ [serverId]: talking }`, keys arrive as strings). */
+/** A member table from the server (`{ [serverId]: talking }`, keys arrive as strings). */
 export function parseMembers(value: unknown): Map<number, boolean> | null {
   if (!isRecord(value)) return null;
   const members = new Map<number, boolean>();

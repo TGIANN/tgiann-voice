@@ -8,9 +8,8 @@ import { CallMembers } from "./calls";
 import { describeMembers, table, type Members } from "./members";
 
 /**
- * Radio frequencies and phone calls: who is on which, with pma-voice's events so third-party radio and phone UIs
- * keep working. A player hears every frequency they joined and talks on the active one (pma's single radio is the
- * active one). Snapshot (`syncRadioData` / `syncCallData`) to the one joining, deltas only to that channel's members;
+ * Radio frequencies and phone calls: who is on which, with the pma-voice compatible events so radio and phone UIs
+ * keep working. A player hears every frequency they joined and talks on the active one. Snapshot (`syncRadioData` / `syncCallData`) to the one joining, deltas only to that channel's members;
  * radio events carry the frequency as an extra last argument.
  */
 export class Groups {
@@ -27,7 +26,7 @@ export class Groups {
     this.calls = new CallMembers(router);
   }
 
-  /** pma-voice `setPlayerRadio`: the active frequency (replaces the old active one); 0 leaves every frequency. */
+  /** The active frequency (replaces the old active one); 0 leaves every frequency. */
   setRadio(source: number, channel: number): void {
     const player = this.players.get(source);
     if (!player || !content.settings.radio) return;
@@ -48,7 +47,7 @@ export class Groups {
     if (player) this.refuse(player);
   }
 
-  /** Hear one more frequency without talking on it (up to the panel's limit), or leave one. */
+  /** Hear one more frequency without talking on it (up to the settings' limit), or leave one. */
   listen(source: number, channel: number, on: boolean): boolean {
     const player = this.players.get(source);
     if (!player || !content.settings.radio || channel === 0) return false;
@@ -92,7 +91,7 @@ export class Groups {
     this.router.radioTalk(source, channel, talking);
   }
 
-  /** pma-voice `setPlayerCall`; 0 hangs up. */
+  /** Puts the player in a call; 0 hangs up. */
   setCall(source: number, channel: number, fromScript: boolean): void {
     const player = this.players.get(source);
     if (!player || !content.settings.phone) return;
@@ -125,13 +124,13 @@ export class Groups {
     return this.calls.members(channel);
   }
 
-  /** pma-voice `getPlayersInRadioChannel`: `{ [source]: talking }`. */
+  /** A frequency's members: `{ [source]: talking }`. */
   radioMembers(channel: number): Record<string, boolean> {
     const members = this.radios.get(channel);
     return members ? table(members) : {};
   }
 
-  /** Jobs or duty changed: leave the frequencies the panel no longer allows. */
+  /** Jobs or duty changed: leave the frequencies the access rules no longer allow. */
   recheck(source: number): void {
     const player = this.players.get(source);
     if (!player) return;

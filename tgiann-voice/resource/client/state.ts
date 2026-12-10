@@ -1,7 +1,20 @@
-import { GlobalKey, PlayerState, stateBoolean, stateString } from "lib/client";
+import {
+  GlobalGroup,
+  GlobalKey,
+  PlayerState,
+  stateBoolean,
+  stateString,
+} from "lib/client";
 import { createLogger, isRecord, readRecords } from "lib/shared";
 import { KEYS, ResourceName } from "common";
-import { CONFIG_KEY, parseConfig, readConfigFiles } from "common/config";
+import {
+  CHANNEL_PREFIX,
+  parseChannel,
+  parseSetting,
+  readConfigFiles,
+  SETTING_PREFIX,
+  type ConfigData,
+} from "common/config";
 import { parseBackend } from "common/backend";
 import { readFrequency } from "common/frequency";
 import { parseProximity } from "common/proximity";
@@ -11,18 +24,32 @@ import { parseTakeover } from "common/takeover";
 export const log = createLogger(ResourceName);
 export const backendKey = new GlobalKey(KEYS.backend, parseBackend);
 export const takeoverKey = new GlobalKey(KEYS.takeover, parseTakeover);
-export const proximityBag = new PlayerState(
-  KEYS.proximity,
-  parseProximity,
-);
+export const proximityBag = new PlayerState(KEYS.proximity, parseProximity);
 export const deadBag = new PlayerState(KEYS.dead, stateBoolean);
 export const pmaDeadBag = new PlayerState(KEYS.isDead, stateBoolean);
 export const submixBag = new PlayerState(KEYS.submix, stateString);
 export const speakerBag = new PlayerState(KEYS.callSpeaker, stateBoolean);
 
-/** The server's config (GlobalState, set at its start and on each change); the data files until it arrives. */
-const configKey = new GlobalKey(CONFIG_KEY, parseConfig);
-const config = () => configKey.get() ?? readConfigFiles();
+/** The server's config (GlobalState: one key per setting and per span, set at its start and on each change). */
+const settingKeys = new GlobalGroup(SETTING_PREFIX, parseSetting);
+const channelKeys = new GlobalGroup(CHANNEL_PREFIX, parseChannel);
+const files = readConfigFiles();
+
+function values<T>(group: GlobalGroup<T>): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const id of group.ids()) {
+    const value = group.get(id);
+    if (value !== undefined) out[id] = value;
+  }
+  return out;
+}
+
+/** The server's config once it published its settings, the data files until then. */
+function config(): ConfigData {
+  const settings = values(settingKeys);
+  if (Object.keys(settings).length === 0) return files;
+  return { settings, channels: values(channelKeys) };
+}
 const KVP = "tgiann-voice:prefs";
 
 /** The player's own voice preferences (client KVP, versioned JSON). */
@@ -62,7 +89,7 @@ export interface SpeakerAudio {
   speaker: number[];
 }
 
-/** Everything the client halves share: panel content, preferences, frequencies, call, outside routing. */
+/** Everything the client halves share: settings, preferences, frequencies, call, outside routing. */
 class VoiceState {
   settings: Settings = readSettings(config().settings);
   frequencies = readRecords(config().channels, readFrequency);
@@ -75,27 +102,36 @@ class VoiceState {
   callChannel = 0;
   speakerAudio: SpeakerAudio = { send: [], call: [], speaker: [] };
   radioPressed = false;
-  /** pma-voice `setVoiceProperty("radioEnabled")`. */
+  /** Whether the radio is enabled for this player. */
   radioEnabled = true;
   /** Scripts that turned the radio off (`addRadioDisableBit`). */
   radioDisableBits = 0;
-  /** pma-voice `setAllowProximityCycleState(true)` or an override with `disableCycle`. */
+  /** Cycling the range is turned off by a script. */
   cycleBlocked = false;
   readonly mutedLocally = new Set<number>();
-  /** tgiann-radio-v2 runs its own radio: its push-to-talk state and members (its local `syncRadioData`). */
+  /** A radio script that routes its own audio: its push-to-talk state and members. */
   externalRadioPressed = false;
   readonly externalRadio = new Set<number>();
-  /** tgiann-phone routes calls itself: the players its call audio must reach. */
+  /** A phone script that routes calls itself: the players its call audio must reach. */
   readonly externalCall = new Set<number>();
   private readonly listeners: Array<() => void> = [];
 
   constructor() {
-    configKey.onChange(() => {
-      const next = config();
-      this.settings = readSettings(next.settings);
-      this.frequencies = readRecords(next.channels, readFrequency);
-      for (const listener of this.listeners) listener();
-    });
+    // One setConfig changes several keys at once: applied once, on the next tick
+    let pending = false;
+    const changed = () => {
+      if (pending) return;
+      pending = true;
+      setTimeout(() => {
+        pending = false;
+        const next = config();
+        this.settings = readSettings(next.settings);
+        this.frequencies = readRecords(next.channels, readFrequency);
+        for (const listener of this.listeners) listener();
+      }, 0);
+    };
+    settingKeys.onChange(changed);
+    channelKeys.onChange(changed);
   }
 
   onSettings(listener: () => void): void {

@@ -1,5 +1,6 @@
 -- Qbox bridge (qbx_core). Every job and gang a player holds counts; on duty only in the primary job.
-if VoiceBridge.framework ~= "qbx" then return end
+
+local function attached() return VoiceBridge.framework == "qbx" end
 
 local function report(source)
     local player = exports.qbx_core:GetPlayer(source)
@@ -23,26 +24,27 @@ local function report(source)
     })
 end
 
-AddEventHandler("QBCore:Server:PlayerLoaded", function(player) report(player.PlayerData.source) end)
-AddEventHandler("QBCore:Server:OnJobUpdate", function(source) report(source) end)
-AddEventHandler("QBCore:Server:OnGangUpdate", function(source) report(source) end)
-AddEventHandler("QBCore:Server:SetDuty", function(source) report(source) end)
-AddEventHandler("qbx_core:server:onGroupUpdate", function(source) report(source) end)
-AddEventHandler("QBCore:Server:OnPlayerUnload", function(source) VoiceBridge.setPlayer(source, nil) end)
+AddEventHandler("QBCore:Server:PlayerLoaded", function(player) if attached() then report(player.PlayerData.source) end end)
+AddEventHandler("QBCore:Server:OnJobUpdate", function(source) if attached() then report(source) end end)
+AddEventHandler("QBCore:Server:OnGangUpdate", function(source) if attached() then report(source) end end)
+AddEventHandler("QBCore:Server:SetDuty", function(source) if attached() then report(source) end end)
+AddEventHandler("qbx_core:server:onGroupUpdate", function(source) if attached() then report(source) end end)
+AddEventHandler("QBCore:Server:OnPlayerUnload", function(source) if attached() then VoiceBridge.setPlayer(source, nil) end end)
 
-VoiceBridge.setItemCounter(function(source, item)
-    return VoiceBridge.oxItemCount(source, item) or 0
-end)
+VoiceBridge.setups.qbx = function()
 
-VoiceBridge.setUsableItemRegistrar(function(item)
-    exports.qbx_core:CreateUseableItem(item, function(source) VoiceBridge.useItem(source, item) end)
-end)
+    VoiceBridge.setItemCounter(VoiceBridge.oxItemCount)
 
-VoiceBridge.setHandsCheck(function(source)
-    if VoiceBridge.blockedByBags(source) then return false end
-    local player = exports.qbx_core:GetPlayer(source)
-    local meta = player and player.PlayerData.metadata or {}
-    return not (meta.isdead or meta.inlaststand or meta.ishandcuffed)
-end)
+    VoiceBridge.setUsableItemRegistrar(function(item)
+        exports.qbx_core:CreateUseableItem(item, function(source) VoiceBridge.useItem(source, item) end)
+    end)
 
-for source in pairs(exports.qbx_core:GetQBPlayers()) do report(source) end
+    VoiceBridge.setHandsCheck(function(source)
+        if VoiceBridge.blockedByBags(source) then return false end
+        local player = exports.qbx_core:GetPlayer(source)
+        local meta = player and player.PlayerData.metadata or {}
+        return not (meta.isdead or meta.inlaststand or meta.ishandcuffed)
+    end)
+
+    for _, data in pairs(exports.qbx_core:GetPlayersData()) do report(data.source) end
+end

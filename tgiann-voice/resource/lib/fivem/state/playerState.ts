@@ -6,7 +6,7 @@ const isServer = IsDuplicityVersion();
 const playerStates = new Set<{ dropPlayer(serverId: number): void }>();
 let dropListener = false;
 
-/** One key of player state bags (`dead`, `cuffed`, pma-voice's `proximity`...), by server id. */
+/** One key of player state bags (`dead`, `cuffed`, `proximity`...), by server id. */
 export class PlayerState<T> extends Mirror<number, T> {
   private readonly seen = new Set<number>();
 

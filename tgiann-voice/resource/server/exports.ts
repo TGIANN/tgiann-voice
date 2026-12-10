@@ -19,7 +19,7 @@ import { groups, mutes, players, speakers } from "./state";
 // oxlint-disable-next-line typescript/no-explicit-any -- export arguments come from any resource; each is parsed below
 type Handler = (...args: any[]) => unknown;
 
-/** pma-voice's lasting voice effect of a player (a submix name the clients registered). */
+/** A player's lasting voice effect (a submix name the clients registered). */
 const submixBag = new PlayerState(KEYS.submix, stateString);
 
 /** An export under tgiann-voice's name and pma-voice's (provide does not alias exports). */
@@ -157,7 +157,7 @@ export function registerServerExports(s: Services): void {
     return src !== null && s.speakers.isOn(src);
   });
 
-  // pma-voice's `submix` bag: a lasting effect on a player's voice (a submix name registered on the clients).
+  // The `submix` bag: a lasting effect on a player's voice (a submix name registered on the clients).
   registerExport("setPlayerSubmix", (source: unknown, name: unknown) => {
     const src = toSource(source);
     if (src === null) return;

@@ -1,10 +1,12 @@
-import { GlobalKey, registerExport } from "lib/server";
+import { GlobalGroup, registerExport } from "lib/server";
 import { createLogger, isRecord, num, readRecords } from "lib/shared";
 import {
-  CONFIG_KEY,
-  parseConfig,
+  CHANNEL_PREFIX,
+  parseChannel,
+  parseSetting,
   readChannelRows,
   readConfigFiles,
+  SETTING_PREFIX,
   type ConfigData,
 } from "common/config";
 import { frequencyOf, readFrequency, type Frequency } from "common/frequency";
@@ -13,7 +15,19 @@ import { readSettings, type Settings } from "common/settings";
 import { applyConvars } from "./convars";
 
 const log = createLogger(ResourceName);
-const configKey = new GlobalKey(CONFIG_KEY, parseConfig);
+const settingKeys = new GlobalGroup(SETTING_PREFIX, parseSetting);
+const channelKeys = new GlobalGroup(CHANNEL_PREFIX, parseChannel);
+
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/** Sets the keys of `next` that differ and clears those it lacks (also keys left from an earlier run). */
+function publish<T>(group: GlobalGroup<T>, next: Record<string, T>): void {
+  for (const id of Array.from(group.ids()))
+    if (!(id in next) && group.get(id) !== undefined) group.set(id, undefined);
+  for (const [id, value] of Object.entries(next))
+    if (!same(group.get(id), value)) group.set(id, value);
+}
 
 /** A frequency span whose `from` is above its `to` is left out (and logged). */
 function readChannels(rows: ConfigData["channels"]): Map<string, Frequency> {
@@ -30,7 +44,8 @@ function readChannels(rows: ConfigData["channels"]): Map<string, Frequency> {
 
 /**
  * The config the server runs with: the data files (pma-voice's cfg convars fill settings the file leaves at their
- * default), replaced by a framework panel through `setConfig`. Published in GlobalState for the clients.
+ * default), replaced by another resource through `setConfig`. Published in GlobalState for the clients, one key per
+ * setting and per frequency span, so a change sends only what changed.
  */
 class Content {
   private data: ConfigData;
@@ -43,25 +58,41 @@ class Content {
 
   constructor() {
     const files = readConfigFiles();
-    this.data = { settings: applyConvars(files.settings), channels: files.channels };
+    this.data = {
+      settings: applyConvars(files.settings),
+      channels: files.channels,
+    };
     this.settings = readSettings(this.data.settings);
     this.frequencies = readChannels(this.data.channels);
-    configKey.set(this.data);
+    publish(settingKeys, this.data.settings);
+    publish(channelKeys, this.data.channels);
   }
 
-  /** Replaces the settings (all or some keys) and / or the frequency spans, for every player at once. */
+  /** The settings and frequency spans the server runs with. */
+  get config(): ConfigData {
+    return this.data;
+  }
+
+  /** Replaces the settings (all or some keys) and / or the frequency spans (all of them; nil keeps them), for every player at once. */
   set(next: { settings?: Record<string, unknown>; channels?: unknown }): void {
     const old = this.settings;
+    // Lua nil arrives as undefined, JSON null as null: both keep the spans
+    const channels = next.channels ?? undefined;
     this.data = {
-      settings: next.settings ? { ...this.data.settings, ...next.settings } : this.data.settings,
-      channels: next.channels === undefined ? this.data.channels : readChannelRows(next.channels),
+      settings: next.settings
+        ? { ...this.data.settings, ...next.settings }
+        : this.data.settings,
+      channels:
+        channels === undefined ? this.data.channels : readChannelRows(channels),
     };
-    configKey.set(this.data);
+    if (next.settings) publish(settingKeys, this.data.settings);
+    if (channels !== undefined) publish(channelKeys, this.data.channels);
     if (next.settings) {
       this.settings = readSettings(this.data.settings);
-      for (const listener of this.settingsListeners) listener(this.settings, old);
+      for (const listener of this.settingsListeners)
+        listener(this.settings, old);
     }
-    if (next.channels !== undefined) {
+    if (channels !== undefined) {
       this.frequencies = readChannels(this.data.channels);
       for (const listener of this.frequencyListeners) listener();
     }
@@ -91,4 +122,4 @@ registerExport("setConfig", (value: unknown) => {
   });
   return true;
 });
-registerExport("getConfig", () => configKey.get() ?? null);
+registerExport("getConfig", () => content.config);

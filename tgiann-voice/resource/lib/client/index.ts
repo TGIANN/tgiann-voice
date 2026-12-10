@@ -1,6 +1,6 @@
-/** Client helpers (from @aicore8/lib, GPL-3.0, TGIANN; cut down for tgiann-voice). */
+/** Client helpers. */
 export * from "../fivem";
-export { GlobalKey } from "../fivem/state/globalState";
+export { GlobalGroup, GlobalKey } from "../fivem/state/globalState";
 export { PlayerState } from "../fivem/state/playerState";
 export { fromServer, onServerEvent } from "./netEvent";
 import { requestAnimDict } from "./streaming";
@@ -20,10 +20,27 @@ export function notify(text: string, type: "info" | "success" | "error") {
 export async function playAnim(
   dict: string,
   clip: string,
-  options: { flag?: number; blendIn?: number; blendOut?: number; duration?: number } = {},
+  options: {
+    flag?: number;
+    blendIn?: number;
+    blendOut?: number;
+    duration?: number;
+  } = {},
 ): Promise<void> {
   await requestAnimDict(dict);
-  TaskPlayAnim(PlayerPedId(), dict, clip, options.blendIn ?? 8, options.blendOut ?? -8, options.duration ?? -1, options.flag ?? 49, 0, false, false, false);
+  TaskPlayAnim(
+    PlayerPedId(),
+    dict,
+    clip,
+    options.blendIn ?? 8,
+    options.blendOut ?? -8,
+    options.duration ?? -1,
+    options.flag ?? 49,
+    0,
+    false,
+    false,
+    false,
+  );
   RemoveAnimDict(dict);
 }
 

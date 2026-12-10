@@ -9,5 +9,11 @@
       "server/*": ["./server/*"]
     }
   },
-  "include": ["./", "../common/", "../lib/shared/", "../lib/fivem/", "../lib/server/"]
+  "include": [
+    "./",
+    "../common/",
+    "../lib/shared/",
+    "../lib/fivem/",
+    "../lib/server/"
+  ]
 }

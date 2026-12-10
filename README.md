@@ -38,7 +38,8 @@ The release zip is built and ready, no build tools needed. The source builds wit
   A frequency outside every span is public. `onDuty` defaults to true when jobs are listed.
 - pma-voice's convars still work (`voice_defaultVoiceMode`, `voice_enableRadios`, `voice_defaultRadioVolume`, `voice_enableSubmix`, `voice_enableRadioAnim`, ...): a convar fills a setting that `settings.json` leaves at its default.
 - `setr tgiann-voice:locale "en"`: the language, a file in `locales/`. Translations are welcome.
-- `set tgiann-voice:framework "auto"`: which framework bridge runs (`esx`, `qb`, `qbx` or `none`); `auto` picks the running framework.
+- `set tgiann-voice:framework "auto"`: which framework bridge runs (`esx`, `qb`, `qbx` or `none`); `auto` picks the running framework. The bridge attaches when the framework starts, also after TGIANN Voice, and lets go when it stops.
+- Item rules (radio, megaphone) apply only to items the inventory defines: the console says so at start when `radio` is missing.
 
 Restart the resource after editing these files. A framework or admin panel resource can also change the config live through the `setConfig` export (below).
 
@@ -62,12 +63,12 @@ TGIANN Voice provides `pma-voice` (and `mumble-voip`, `tokovoip`), answers pma-v
 
 ### Framework bridge
 
-TGIANN Voice knows no framework itself. A bridge tells it who a player is and what they carry through these server exports of `tgiann-voice`. The built-in bridges are in `bridge/server/` (`esx.lua`; `qb.lua` for QBCore and Kora; `qbx.lua`). For another framework, copy one and change the calls.
+TGIANN Voice knows no framework itself. A bridge tells it who a player is and what they carry through these server exports of `tgiann-voice`. The built-in bridges are in `bridge/server/` (`esx.lua`; `qb.lua` for QBCore and Kora; `qbx.lua`), attached by `main.lua`. For another framework, copy one and change the calls. What a resource gives through these exports (functions, players) is dropped when that resource stops.
 
 | Export | What it does |
 |---|---|
 | `setPlayerInfo(source, info)` | `info = { name, jobs = {{ name, grade }}, gangs = {{ name, grade }}, dutyJob }` when the player's character loads or changes (job, grade, duty, gang); `nil` when they leave the character. Grades start at 0. `dutyJob` is the job they are on duty in (`nil` when off duty); a framework without duty sends the job itself. |
-| `setItemCounter(fn(source, item) -> count)` | How many of an item the player carries. Without it, item rules do not apply. |
+| `setItemCounter(fn(source, item) -> count)` | How many of an item the player carries; `nil` when that is unknown (an item the inventory does not define, an inventory that cannot answer): the item rule does not apply then. Without a counter, item rules do not apply. |
 | `setUsableItemRegistrar(fn(item))` | Registers a usable item with the framework; using it calls `useItem(source, item)`. |
 | `useItem(source, item)` | A player used an item registered above. |
 | `setHandsCheck(fn(source) -> boolean)` | `false` while the player is dead, down or cuffed (no megaphone then). |
@@ -77,7 +78,7 @@ On the client, `bridge/client.lua` shows TGIANN Voice's notifications and its fr
 
 ### Config export
 
-`exports['tgiann-voice']:setConfig({ settings = { ... }, channels = { ... } })` replaces the given settings keys and / or all frequency spans for every player at once; `getConfig()` returns the config in use.
+`exports['tgiann-voice']:setConfig({ settings = { ... }, channels = { ... } })` replaces the given settings keys and / or all frequency spans for every player at once; `getConfig()` returns the config in use. Clients receive it in GlobalState, one key per setting (`tgiann-voice:setting:<key>`) and per span (`tgiann-voice:channel:<id>`), so a change sends only what changed.
 
 ## Contributing
 

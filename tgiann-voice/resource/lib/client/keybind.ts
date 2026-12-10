@@ -35,7 +35,8 @@ export class Keybind {
   }
 
   private press(down: boolean): void {
-    if (!this.options.allowInPauseMenu && IsPauseMenuActive()) return;
+    // Only a press is ignored in the pause menu: a release there still ends the hold (no stuck key)
+    if (down && !this.options.allowInPauseMenu && IsPauseMenuActive()) return;
     this.pressed = down;
     if (down) this.options.onPressed?.();
     else this.options.onReleased?.();

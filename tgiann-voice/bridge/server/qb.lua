@@ -1,7 +1,8 @@
--- QBCore bridge; also Kora (kora_core answers as qb-core with the same events and zero-based grades).
-if VoiceBridge.framework ~= "qb" then return end
+-- QBCore bridge; also for frameworks that provide qb-core with the same events and zero-based grades.
 
-local QBCore = exports["qb-core"]:GetCoreObject()
+local QBCore
+
+local function attached() return VoiceBridge.framework == "qb" end
 
 local function report(source)
     local player = QBCore.Functions.GetPlayer(source)
@@ -20,29 +21,40 @@ local function report(source)
     })
 end
 
-AddEventHandler("QBCore:Server:PlayerLoaded", function(player) report(player.PlayerData.source) end)
-AddEventHandler("QBCore:Server:OnJobUpdate", function(source) report(source) end)
-AddEventHandler("QBCore:Server:OnGangUpdate", function(source) report(source) end)
-AddEventHandler("QBCore:Server:SetDuty", function(source) report(source) end)
-AddEventHandler("QBCore:Server:OnPlayerUnload", function(source) VoiceBridge.setPlayer(source, nil) end)
+AddEventHandler("QBCore:Server:PlayerLoaded", function(player) if attached() then report(player.PlayerData.source) end end)
+AddEventHandler("QBCore:Server:OnJobUpdate", function(source) if attached() then report(source) end end)
+AddEventHandler("QBCore:Server:OnGangUpdate", function(source) if attached() then report(source) end end)
+AddEventHandler("QBCore:Server:SetDuty", function(source) if attached() then report(source) end end)
+AddEventHandler("QBCore:Server:OnPlayerUnload", function(source) if attached() then VoiceBridge.setPlayer(source, nil) end end)
 
-VoiceBridge.setItemCounter(function(source, item)
-    local count = VoiceBridge.oxItemCount(source, item)
-    if count then return count end
-    local player = QBCore.Functions.GetPlayer(source)
-    local entry = player and player.Functions.GetItemByName(item)
-    return entry and (entry.amount or entry.count) or 0
-end)
+--- QBCore's shared item list (ox_inventory is asked directly).
+---@param item string
+---@return boolean
+local function itemDefined(item)
+    return VoiceBridge.isDefined(item, function(name) return QBCore.Shared.Items[name:lower()] ~= nil end)
+end
 
-VoiceBridge.setUsableItemRegistrar(function(item)
-    QBCore.Functions.CreateUseableItem(item, function(source) VoiceBridge.useItem(source, item) end)
-end)
+VoiceBridge.setups.qb = function()
+    QBCore = assert(VoiceBridge.export("qb-core", "GetCoreObject"), "qb-core has no GetCoreObject")()
 
-VoiceBridge.setHandsCheck(function(source)
-    if VoiceBridge.blockedByBags(source) then return false end
-    local player = QBCore.Functions.GetPlayer(source)
-    local meta = player and player.PlayerData.metadata or {}
-    return not (meta.isdead or meta.inlaststand or meta.ishandcuffed)
-end)
+    VoiceBridge.setItemCounter(function(source, item)
+        if VoiceBridge.oxServer then return VoiceBridge.oxItemCount(source, item) end
+        if not itemDefined(item) then return nil end
+        local player = QBCore.Functions.GetPlayer(source)
+        local entry = player and player.Functions.GetItemByName(item)
+        return entry and (entry.amount or entry.count) or 0
+    end)
 
-for _, source in pairs(QBCore.Functions.GetPlayers()) do report(source) end
+    VoiceBridge.setUsableItemRegistrar(function(item)
+        QBCore.Functions.CreateUseableItem(item, function(source) VoiceBridge.useItem(source, item) end)
+    end)
+
+    VoiceBridge.setHandsCheck(function(source)
+        if VoiceBridge.blockedByBags(source) then return false end
+        local player = QBCore.Functions.GetPlayer(source)
+        local meta = player and player.PlayerData.metadata or {}
+        return not (meta.isdead or meta.inlaststand or meta.ishandcuffed)
+    end)
+
+    for _, source in pairs(QBCore.Functions.GetPlayers()) do report(source) end
+end

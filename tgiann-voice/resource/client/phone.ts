@@ -49,7 +49,7 @@ class Phone {
       { args: ([audio]) => [toAudio(audio)] },
       (audio) => this.setSpeakerAudio(audio),
     );
-    // tgiann-phone routes call audio itself: the players it names stay in the voice target.
+    // A phone script that routes call audio itself: the players it names stay in the voice target.
     on(EXTERNAL.callTargets, (targets: unknown) => {
       state.externalCall.clear();
       if (isRecord(targets))
@@ -61,7 +61,7 @@ class Phone {
     });
   }
 
-  /** pma-voice `setCallChannel`: 0 hangs up. The server refuses joins no phone script allowed. */
+  /** Joins a call; 0 hangs up. The server refuses joins no phone script allowed. */
   setChannel(channel: number): void {
     if (!state.settings.phone) return;
     emitNet(PMA.setPlayerCall, channel);

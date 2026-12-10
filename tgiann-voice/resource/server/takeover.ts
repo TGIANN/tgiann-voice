@@ -7,8 +7,8 @@ const log = createLogger(ResourceName);
 const takeoverKey = new GlobalKey(KEYS.takeover, parseTakeover);
 
 /**
- * Scripts known to bring their own effect (owner decision: only these, no config reading). lb-phone is not detected:
- * an owner whose lb-phone applies its own call effect turns the phone effect off in the panel.
+ * Scripts known to bring their own effect. A phone script not listed here that applies its own call effect: turn the
+ * phone effect off in the settings.
  */
 const RADIO = ["tgiann-radio-v2", "tgiann-radio"];
 const PHONE = ["tgiann-phone"];

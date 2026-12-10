@@ -7,8 +7,12 @@ export interface ConfigData {
   channels: Record<string, Record<string, unknown>>;
 }
 
-/** GlobalState key of the config the server runs with (set once at start and on each override). */
-export const CONFIG_KEY = "tgiann-voice:config";
+/**
+ * GlobalState prefixes of the config the server runs with: one key per setting (`tgiann-voice:setting:radioVolume`)
+ * and one per frequency span (`tgiann-voice:channel:police`). All are set at start, then only the keys that change.
+ */
+export const SETTING_PREFIX = "tgiann-voice:setting:";
+export const CHANNEL_PREFIX = "tgiann-voice:channel:";
 
 function readJson(path: string): Record<string, unknown> {
   const raw = LoadResourceFile(GetCurrentResourceName(), path);
@@ -19,7 +23,10 @@ function readJson(path: string): Record<string, unknown> {
     const { $schema: _schema, ...rest } = parsed;
     return rest;
   } catch (error) {
-    console.error(`[${GetCurrentResourceName()}] ^1${path} is not valid JSON^7`, error);
+    console.error(
+      `[${GetCurrentResourceName()}] ^1${path} is not valid JSON^7`,
+      error,
+    );
     return {};
   }
 }
@@ -30,7 +37,8 @@ export function readChannelRows(
 ): Record<string, Record<string, unknown>> {
   const out: Record<string, Record<string, unknown>> = {};
   if (!isRecord(value)) return out;
-  for (const [id, row] of Object.entries(value)) if (isRecord(row)) out[id] = row;
+  for (const [id, row] of Object.entries(value))
+    if (isRecord(row)) out[id] = row;
   return out;
 }
 
@@ -41,8 +49,10 @@ export function readConfigFiles(): ConfigData {
   };
 }
 
-/** A GlobalState value as config, null when it is not one. */
-export function parseConfig(value: unknown): ConfigData | null {
-  if (!isRecord(value) || !isRecord(value.settings)) return null;
-  return { settings: value.settings, channels: readChannelRows(value.channels) };
-}
+/** A setting's GlobalState value (each setting is checked by readSettings). */
+export const parseSetting = (value: unknown): unknown => value;
+
+/** A frequency span's GlobalState value. */
+export const parseChannel = (
+  value: unknown,
+): Record<string, unknown> | undefined => (isRecord(value) ? value : undefined);

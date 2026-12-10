@@ -11,18 +11,18 @@ import {
 import { EVENTS, KEYS } from "common/voice";
 
 /**
- * The megaphone (whip_voice / whip_core's `megaphone` emote, LGPL-3.0). The holder's client plays the hand-to-mouth
+ * The megaphone. The holder's client plays the hand-to-mouth
  * loop while the server keeps the range up; a vehicle, a weapon, going down, the anim ending or the last item gone
  * tells the server to lower it (the server checks the same on its own). The prop is local on every client, made from
- * the replicated `megaphone` player bag (a networked object made by a client is refused under entity lockdown), as
- * ai-police's handcuffs: a check once a second only while someone holds one, for players coming into view or respawned.
+ * the replicated `megaphone` player bag (a networked object made by a client is refused under entity lockdown),
+ * checked once a second only while someone holds one, for players coming into view or respawned.
  */
 const ANIM = {
   dict: "anim@heists@humane_labs@finale@keycards",
   clip: "ped_a_enter_loop",
 };
 const PROP = "prop_megaphone_01";
-/** The hand bone whip_core attaches its megaphone to. */
+/** The hand bone the megaphone is attached to. */
 const BONE = 4154;
 
 // The local hold.

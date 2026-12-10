@@ -19,7 +19,7 @@ interface Mute {
 const licenseOf = (source: number): string =>
   GetPlayerIdentifierByType(String(source), "license") || `source:${source}`;
 
-/** Admin mutes (pma-voice `/muteply`: a toggle, 900 s by default), kept by license until they run out. */
+/** Admin mutes (`/muteply`: a toggle, 900 s by default), kept by license until they run out. */
 export class Mutes {
   private readonly mutes = new Map<string, Mute>();
   /** The license of each connected muted player (drop does not need a native call; the mute stays with the license). */
@@ -40,7 +40,11 @@ export class Mutes {
       this.apply(target, license, true);
     } else this.end(license, false);
     emit(PMA.playerMuted, target, by, muted, time);
-    bridge.notify(target, Locale(muted ? "NOTIFY_MUTED" : "NOTIFY_UNMUTED"), "info");
+    bridge.notify(
+      target,
+      Locale(muted ? "NOTIFY_MUTED" : "NOTIFY_UNMUTED"),
+      "info",
+    );
     log.info(
       `${GetPlayerName(String(target))} (${target}) ${muted ? `muted for ${time} s` : "unmuted"}${by > 0 ? ` by ${GetPlayerName(String(by))} (${by})` : ""}`,
     );

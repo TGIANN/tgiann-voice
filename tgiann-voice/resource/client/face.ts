@@ -2,7 +2,7 @@ import { cache, every, requestAnimDict } from "lib/client";
 import { state } from "./state";
 
 /**
- * Talking players move their mouths (whip_voice client/main.lua, LGPL-3.0): every 500 ms each talking player within
+ * Talking players move their mouths: every 500 ms each talking player within
  * 30 m gets the `mic_chatter` facial clip, and one that stopped the resting face once.
  */
 const RANGE = 30;

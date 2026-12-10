@@ -2,7 +2,7 @@ import { PMA } from "common";
 import type { Router } from "../routing/router";
 import { describeMembers, table, type Members } from "./members";
 
-/** Every phone call's members, with pma-voice's call events: a snapshot to the one joining, deltas to the members. */
+/** Every phone call's members, with the call events: a snapshot to the one joining, deltas to the members. */
 export class CallMembers {
   private readonly calls = new Map<number, Members>();
 

@@ -1,6 +1,6 @@
 import { isRecord } from "lib/shared";
 
-/** pma-voice's `proximity` bag: `index` is 1-based like pma's voice modes. */
+/** The `proximity` player bag: `index` is 1-based like the voice modes. */
 export interface Proximity {
   index: number;
   distance: number;
@@ -14,7 +14,7 @@ export const parseProximity = (v: unknown): Proximity | undefined =>
     ? { index: v.index, distance: v.distance, mode: v.mode }
     : undefined;
 
-/** The label pma-voice writes into `proximity.mode` for a range set by a script. */
+/** The label written into `proximity.mode` for a range set by a script. */
 export const CUSTOM_MODE = "Custom";
 /** Bounds of a range a script may set (`overrideProximityRange`), metres. */
 export const RANGE_MIN = 0.5;

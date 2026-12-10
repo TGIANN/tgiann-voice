@@ -10,7 +10,7 @@ const log = createLogger(GetCurrentResourceName());
 export const fromServer = (): boolean => typeof globalThis.source === "number";
 
 /**
- * A net event the server sends: the only way an ai-* client listens to the server (never bare `onNet`). Calls that
+ * A net event the server sends: the only way this resource's client listens to the server (never bare `onNet`). Calls that
  * did not come from the server (another script's local emit) are dropped. A handler that takes arguments gets them
  * only through `args` (`(name, { args }, handler)`; `null` drops the call). A thrown error is logged.
  */

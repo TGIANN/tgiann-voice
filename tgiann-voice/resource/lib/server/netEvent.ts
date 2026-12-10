@@ -8,14 +8,14 @@ import {
 const log = createLogger(GetCurrentResourceName());
 
 /**
- * A net event a client sends: the only way an ai-* server listens to clients (never bare `onNet`). The source is
+ * A net event a client sends: the only way this resource's server listens to clients (never bare `onNet`). The source is
  * read first, then the gate runs (real player, rate, guards, `args` parser, optional lock) and only then the
  * handler. A handler that takes arguments gets them only through `args` (options come before it then), so
  * unchecked client data never reaches it. A thrown error is logged, never sent back.
  *
- *   onClientEvent("ai-shop:close", (source) => shop.close(source));
+ *   onClientEvent("shop:close", (source) => shop.close(source));
  *   onClientEvent(
- *     "ai-shop:buy",
+ *     "shop:buy",
  *     { args: ([item, count]) => (typeof item === "string" && isCount(count) ? [item, count] : null), guards: [hasCharacter()], lock: true },
  *     (source, item, count) => shop.buy(source, item, count),
  *   );

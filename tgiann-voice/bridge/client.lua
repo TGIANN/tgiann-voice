@@ -38,14 +38,16 @@ end
 ---@param id number
 ---@param options { title: string, label: string, min: number, max: number, placeholder: string }
 AddEventHandler(("%s:input"):format(resource), function(id, options)
-    local value
-    if running("ox_lib") then
-        local values = exports.ox_lib:inputDialog(options.title, {
-            { type = "number", label = options.label, min = options.min, max = options.max, precision = 2, placeholder = options.placeholder },
-        })
-        value = values and values[1]
-    else
-        value = tonumber(keyboard(options.title, options.placeholder))
-    end
-    TriggerEvent(("%s:inputResult"):format(resource), id, value)
+    -- the answer always goes back, also when the dialog fails (the caller waits for it)
+    local ok, value = pcall(function()
+        if running("ox_lib") then
+            local values = exports.ox_lib:inputDialog(options.title, {
+                { type = "number", label = options.label, min = options.min, max = options.max, precision = 2, placeholder = options.placeholder },
+            })
+            return values and values[1]
+        end
+        return tonumber(keyboard(options.title, options.placeholder))
+    end)
+    if not ok then print(("[%s] ^1the input dialog failed: %s^7"):format(resource, value)) end
+    TriggerEvent(("%s:inputResult"):format(resource), id, ok and value or nil)
 end)

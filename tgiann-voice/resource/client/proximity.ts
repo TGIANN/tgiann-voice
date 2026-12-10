@@ -26,7 +26,7 @@ class Proximity {
     this.lastIndex = proximityBag.get(cache.serverId)?.index ?? 0;
   }
 
-  /** The next range of the panel's list, back to the first after the last. */
+  /** The next range of the settings' list, back to the first after the last. */
   cycle(): void {
     if (!state.settings.cycle || state.cycleBlocked) return;
     const current = proximityBag.get(cache.serverId)?.index ?? 0;
@@ -34,7 +34,7 @@ class Proximity {
     emitNet(EVENTS.setMode, next);
   }
 
-  /** pma-voice `overrideProximityRange(range, disableCycle)`. */
+  /** A script sets the range (and may stop the player cycling it). */
   override(range: unknown, disableCycle: unknown): void {
     if (typeof range !== "number") throw new Error("'range' expected a number");
     emitNet(EVENTS.setRange, range);
@@ -44,7 +44,7 @@ class Proximity {
     }
   }
 
-  /** pma-voice `clearProximityOverride`. */
+  /** Gives the player's own range back. */
   clear(): void {
     emitNet(EVENTS.setRange, null);
     if (!this.blockedByOverride) return;

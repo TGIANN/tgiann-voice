@@ -8,7 +8,7 @@ export interface VoiceMode {
   distance: number;
 }
 
-/** The panel's settings file, read the same way on both sides. */
+/** The settings file, read the same way on both sides. */
 export interface Settings {
   backend: BackendSetting;
   modes: VoiceMode[];
@@ -22,11 +22,11 @@ export interface Settings {
   /** Frequencies a player can be on at once (listening; talking on one of them). */
   maxRadioChannels: number;
   radioAnim: boolean;
-  /** The `radio` item opens a frequency dialog, and losing the last one leaves the radio (kora_voice). */
+  /** The `radio` item opens a frequency dialog, and losing the last one leaves the radio. */
   radioItem: boolean;
-  /** Talking players move their mouths (whip_voice). */
+  /** Talking players move their mouths. */
   talkingFace: boolean;
-  /** The `megaphone` item raises the voice to `megaphoneRange` metres (whip_voice). */
+  /** The `megaphone` item raises the voice to `megaphoneRange` metres. */
   megaphone: boolean;
   megaphoneRange: number;
   radioAnimSet: AnimSetName;
@@ -107,7 +107,7 @@ export function readSettings(raw: Record<string, unknown>): Settings {
   };
 }
 
-/** The animation of a set name (`custom`: the panel's dictionary and clip), null for none. */
+/** The animation of a set name (`custom`: the settings' dictionary and clip), null for none. */
 export function animOf(settings: Settings, name: string): Anim | null {
   if (name === "none") return null;
   if (name === "custom") return settings.radioAnimCustom;

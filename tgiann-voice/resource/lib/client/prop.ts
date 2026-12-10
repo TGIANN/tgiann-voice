@@ -65,7 +65,8 @@ export async function attachProp(
     true,
   );
   for (const [made, m] of props)
-    if (!DoesEntityExist(made) || GetEntityModel(made) !== m) props.delete(made);
+    if (!DoesEntityExist(made) || GetEntityModel(made) !== m)
+      props.delete(made);
   props.set(prop, GetEntityModel(prop));
   if (!cleaning) {
     cleaning = true;

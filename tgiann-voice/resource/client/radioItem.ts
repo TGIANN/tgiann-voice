@@ -6,7 +6,7 @@ import { radio } from "./radio";
 import { state } from "./state";
 
 /**
- * The radio item's client half (kora_voice, GPL-3.0): the frequency dialog after a use (joining is the server's call;
+ * The radio item's client half: the frequency dialog after a use (joining is the server's call;
  * the server takes a player off the radio when the item is gone).
  */
 let open = false;

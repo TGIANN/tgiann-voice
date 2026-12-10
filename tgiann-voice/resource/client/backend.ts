@@ -8,7 +8,8 @@ async function start(): Promise<void> {
   const backend = await waitFor(() => backendKey.get(), 30_000).catch(
     () => null,
   );
-  if (!backend) return log.error("tgiann-voice server did not publish a backend");
+  if (!backend)
+    return log.error("tgiann-voice server did not publish a backend");
   // On Enhanced the Mumble client natives (volume, submix) only work through `sv_mumble`.
   effects.setup(
     backend === "mumble" || GetConvar("sv_mumble", "false") === "true",

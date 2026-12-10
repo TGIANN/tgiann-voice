@@ -6,7 +6,7 @@ const log = createLogger(ResourceName);
 
 type Key = keyof typeof SETTINGS_DEFAULTS;
 
-/** pma-voice's cfg convars and the panel setting each one seeds. */
+/** pma-voice's cfg convars and the setting each one fills. */
 const CONVARS: Array<{
   name: string;
   keys: Key[];
@@ -42,7 +42,7 @@ function flag(raw: string): boolean {
   return raw === "1" || raw === "true";
 }
 
-/** pma-voice took 0-100; a float like 0.3 (old pma) means 30. */
+/** 0-100; a float like 0.3 (older configs) means 30. */
 function volume(raw: string): number | undefined {
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 0) return undefined;

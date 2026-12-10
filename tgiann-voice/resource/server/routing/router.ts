@@ -31,7 +31,7 @@ export interface Router {
     on: boolean,
     talks: boolean,
   ): void;
-  /** The ranges in the panel changed: place everyone again. */
+  /** The ranges in the settings changed: place everyone again. */
   rebuild(talkers: Iterable<Talker>): void;
   stop(): void;
   describe(): string[];

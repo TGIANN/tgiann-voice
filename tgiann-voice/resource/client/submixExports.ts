@@ -9,7 +9,7 @@ type Handler = (...args: any[]) => unknown;
 
 /**
  * Submixes through tgiann-voice (the game has 40 slots, shared with its own audio, and none can be deleted): create
- * reuses a name that exists, edit changes it, and pma-voice's submix exports register into the same registry.
+ * reuses a name that exists, edit changes it, and the pma-voice compatible submix exports use the same registry.
  */
 export function registerSubmixExports(
   both: (name: string, fn: Handler) => void,
@@ -26,7 +26,7 @@ export function registerSubmixExports(
   );
   registerExport("listSubmixes", () => submixes.list());
 
-  // pma-voice: `registerCustomSubmix(cb)` where cb returns { name, id }; `setEffectSubmix("radio" | "call", id)`.
+  // `registerCustomSubmix(cb)` where cb returns { name, id }; `setEffectSubmix("radio" | "call", id)`.
   both("registerCustomSubmix", (cb: unknown) => {
     if (typeof cb !== "function") throw new Error("'cb' expected a function");
     const result: unknown = cb();
@@ -43,6 +43,6 @@ export function registerSubmixExports(
     else if (kind === "call" || kind === "phone")
       effects.setOverride("phone", id);
   });
-  // Scripts that register their submixes when pma-voice asks.
+  // Scripts that register their submixes when asked.
   setTimeout(() => emit(PMA.registerCustomSubmixes), 0);
 }

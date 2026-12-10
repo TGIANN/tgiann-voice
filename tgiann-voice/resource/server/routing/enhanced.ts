@@ -27,7 +27,7 @@ export class EnhancedRouter implements Router {
   /** Set only in ranged mode. */
   private readonly ranges: PlayerRanges | null;
 
-  /** `modeDistances`: the panel's ranges, whose channels stay while empty; `ranged`: the range native exists. */
+  /** `modeDistances`: the settings' ranges, whose channels stay while empty; `ranged`: the range native exists. */
   constructor(
     private readonly modeDistances: () => readonly number[],
     private readonly ranged: boolean,

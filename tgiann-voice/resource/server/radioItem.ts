@@ -1,10 +1,11 @@
 import { bridge, every, PlayerMap } from "lib/server";
+import { Locale } from "common";
 import { EVENTS } from "common/voice";
 import { content } from "./content";
 import { groups, players } from "./state";
 
 /**
- * The `radio` item (kora_voice client/radio_item.lua, GPL-3.0): using it opens the frequency dialog on the client,
+ * The `radio` item: using it opens the frequency dialog on the client,
  * which asks through the usual radio request (the server checks access as for any script). Not registered when
  * another radio script that owns the item is installed (it may start after tgiann-voice), and the item rule is off while
  * one runs.
@@ -26,7 +27,7 @@ const owned = !OTHER_RADIOS.some(
 );
 
 /**
- * With the panel's `radioItem` on, a player's own radio requests need a `radio` in their inventory (checked on the
+ * With the `radioItem` setting on, a player's own radio requests need a `radio` in their inventory (checked on the
  * server; script joins through the exports are not asked).
  */
 export function lacksRadio(source: number): boolean {
@@ -42,9 +43,9 @@ export function lacksRadio(source: number): boolean {
 
 /**
  * Players whose own request put them on a frequency while the item rule was on. A radio taken away (robbed, stashed)
- * takes them off at once, even if they never press talk again: a bridge's item count report, or a 10 s check while no
- * bridge reports counts. Script joins through the exports are not watched;
- * leaving every frequency ends the watch.
+ * takes them off, even if they never press talk again: at once on a bridge's item count report, else within 10 s
+ * (each second a tenth of them is checked). Script joins through the exports are not watched; leaving every
+ * frequency ends the watch.
  */
 const tuned = new PlayerMap<true>({ onDrop: () => refresh() });
 
@@ -53,15 +54,26 @@ function check(source: number): void {
   if (!lacksRadio(source)) return;
   tuned.delete(source);
   groups.setRadio(source, 0);
+  bridge.notify(source, Locale("NOTIFY_RADIO_LEFT"), "info");
 }
 
+/** The watched players still to check in this 10 s round. */
+let round: number[] = [];
+
 const sweep = every(
-  10_000,
+  1_000,
   () => {
     const { radio, radioItem } = content.settings;
-    // The rule is off (panel, or another radio script now runs): nobody to watch.
+    // The rule is off (settings, or another radio script now runs): nobody to watch.
     if (!radio || !radioItem || OTHER_RADIOS.some(running)) tuned.clear();
-    for (const source of tuned.keys()) check(source);
+    if (round.length === 0) round = Array.from(tuned.keys());
+    // a tenth each second: everyone within 10 s, no spike on a full server
+    const batch = Math.ceil(tuned.size / 10);
+    for (let i = 0; i < batch; i++) {
+      const source = round.pop();
+      if (source === undefined) break;
+      if (tuned.has(source)) check(source);
+    }
     refresh();
   },
   { active: false, name: "radio item sweep (inventory without count events)" },
@@ -72,7 +84,9 @@ let counted = bridge.reportsCounts();
 
 /** The sweep runs only while someone is watched and the inventory does not report counts. */
 function refresh(): void {
-  sweep.set(tuned.size > 0 && !counted);
+  const on = tuned.size > 0 && !counted;
+  if (!on) round = [];
+  sweep.set(on);
 }
 
 bridge.onCountingChange(() => {

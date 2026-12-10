@@ -1,7 +1,7 @@
 /** Members of one channel: server id -> talking on it (calls keep false). */
 export type Members = Map<number, boolean>;
 
-/** pma-voice's member table as an object (msgpack keys arrive as strings; clients read them with Number()). */
+/** A member table as an object (msgpack keys arrive as strings; clients read them with Number()). */
 export const table = (members: Members): Record<string, boolean> =>
   Object.fromEntries(members);
 

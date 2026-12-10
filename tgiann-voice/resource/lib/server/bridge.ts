@@ -5,12 +5,13 @@ import {
   isRecord,
   type AccessRule,
 } from "../shared";
+import { caller } from "../fivem/byResource";
 import { registerExport } from "../fivem/exports";
 import { onDropped } from "./players";
 
 /**
  * The framework side of tgiann-voice, fed from outside through server exports: a bridge (`bridge/*.lua` for ESX, QB,
- * Qbox, or ai-core's adapter, or a server's own file) tells who a player is, counts items and answers whether their
+ * Qbox, another resource's adapter, or a server's own file) tells who a player is, counts items and answers whether their
  * hands are free. The voice code reads only this module, so every framework goes through the same contract.
  */
 const log = createLogger(GetCurrentResourceName());
@@ -26,18 +27,25 @@ export interface PlayerInfo {
 }
 
 type Callback = (...args: unknown[]) => unknown;
+/** A function another resource gave through an export, with that resource: its stop takes the function back. */
+interface Hook {
+  fn: Callback;
+  owner: string;
+}
 
 const infos = new Map<number, PlayerInfo>();
+/** The resource that reported each player (its stop unloads them). */
+const infoOwners = new Map<number, string>();
 const changeListeners: Array<(source: number) => void> = [];
 const unloadListeners: Array<(source: number) => void> = [];
 const countListeners: Array<
   (source: number, item: string, count: number) => void
 > = [];
 const countingListeners: Array<() => void> = [];
-let itemCounter: Callback | null = null;
-let handsCheck: Callback | null = null;
-let usableRegistrar: Callback | null = null;
-let countsReported = false;
+let itemCounter: Hook | null = null;
+let handsCheck: Hook | null = null;
+let usableRegistrar: Hook | null = null;
+let countsReported: string | null = null;
 const usable = new Map<string, (source: number) => void>();
 
 const list = <T>(value: unknown, read: (row: unknown) => T | null): T[] =>
@@ -65,9 +73,7 @@ function readInfo(value: unknown): PlayerInfo | null {
     jobs: list(value.jobs, membership("job")),
     gangs: list(value.gangs, membership("gang")),
     dutyJob:
-      typeof value.dutyJob === "string" && value.dutyJob
-        ? value.dutyJob
-        : null,
+      typeof value.dutyJob === "string" && value.dutyJob ? value.dutyJob : null,
   };
 }
 
@@ -81,10 +87,13 @@ function tell(listeners: Array<(source: number) => void>, source: number) {
   }
 }
 
-/** Every player's info goes with them. */
-onDropped((source) => {
+function unload(source: number): void {
+  infoOwners.delete(source);
   if (infos.delete(source)) tell(unloadListeners, source);
-});
+}
+
+/** Every player's info goes with them. */
+onDropped(unload);
 
 export const bridge = {
   /** Whether a player passes an access rule (public rules pass without a character). */
@@ -117,12 +126,18 @@ export const bridge = {
     unloadListeners.push(listener);
   },
 
-  /** How many of an item the player carries; null when no inventory is known (item rules do not apply then). */
+  /**
+   * How many of an item the player carries; null when that is unknown (no inventory, an item the server does not
+   * define, an inventory that cannot answer): item rules do not apply then.
+   */
   itemCount(source: number, item: string): number | null {
     if (!itemCounter) return null;
     try {
-      const count = Number(itemCounter(source, item));
-      return Number.isFinite(count) ? count : 0;
+      // Lua nil arrives as undefined
+      const raw = itemCounter.fn(source, item);
+      if (raw === null || raw === undefined) return null;
+      const count = Number(raw);
+      return Number.isFinite(count) ? count : null;
     } catch (error) {
       log.error(`the item counter failed for ${source} (${item})`, error);
       return null;
@@ -137,7 +152,7 @@ export const bridge = {
 
   /** Whether a bridge reports item count changes (`itemCountChanged`); without them the voice checks on a timer. */
   reportsCounts(): boolean {
-    return countsReported;
+    return countsReported !== null;
   },
 
   onCount(listener: (source: number, item: string, count: number) => void) {
@@ -159,7 +174,7 @@ export const bridge = {
   handsFree(source: number): boolean {
     if (handsCheck) {
       try {
-        return handsCheck(source) !== false;
+        return handsCheck.fn(source) !== false;
       } catch (error) {
         log.error(`the hands check failed for ${source}`, error);
       }
@@ -176,41 +191,66 @@ export const bridge = {
 
 function registerWithBridge(item: string): void {
   try {
-    usableRegistrar?.(item);
+    usableRegistrar?.fn(item);
   } catch (error) {
     log.error(`the bridge could not register the usable item ${item}`, error);
   }
 }
 
-const fn = (value: unknown): Callback | null =>
-  typeof value === "function" ? (value as Callback) : null;
+const hook = (value: unknown): Hook | null =>
+  typeof value === "function"
+    ? { fn: value as Callback, owner: caller() }
+    : null;
+
+function setCounting(owner: string | null): void {
+  if (countsReported === owner) return;
+  countsReported = owner;
+  for (const listener of countingListeners) listener();
+}
+
+// What a stopped resource gave goes with it (its functions are dead references now). On tgiann-voice's own stop
+// everything goes anyway, and the player bags the next start restores from must stay as they are.
+on("onResourceStop", (resource: string) => {
+  if (resource === GetCurrentResourceName()) return;
+  if (itemCounter?.owner === resource) itemCounter = null;
+  if (handsCheck?.owner === resource) handsCheck = null;
+  if (usableRegistrar?.owner === resource) usableRegistrar = null;
+  if (countsReported === resource) setCounting(null);
+  for (const [source, owner] of Array.from(infoOwners))
+    if (owner === resource) {
+      unload(source);
+      tell(changeListeners, source);
+    }
+});
 
 // The contract (README "Framework bridge"). Called by bridge/*.lua and by framework adapters of other resources.
 registerExport("setPlayerInfo", (source: unknown, info: unknown) => {
   const id = Number(source);
   if (!Number.isInteger(id) || id <= 0) return false;
   if (info === null || info === undefined) {
-    if (infos.delete(id)) tell(unloadListeners, id);
+    unload(id);
     tell(changeListeners, id);
     return true;
   }
   const read = readInfo(info);
   if (!read || !GetPlayerName(String(id))) return false;
   infos.set(id, read);
+  infoOwners.set(id, caller());
   tell(changeListeners, id);
   return true;
 });
 registerExport("setItemCounter", (counter: unknown) => {
-  itemCounter = fn(counter);
+  itemCounter = hook(counter);
   return itemCounter !== null;
 });
 registerExport("setHandsCheck", (check: unknown) => {
-  handsCheck = fn(check);
+  handsCheck = hook(check);
   return handsCheck !== null;
 });
 registerExport("setUsableItemRegistrar", (registrar: unknown) => {
-  usableRegistrar = fn(registrar);
-  if (usableRegistrar) for (const item of usable.keys()) registerWithBridge(item);
+  usableRegistrar = hook(registrar);
+  if (usableRegistrar)
+    for (const item of usable.keys()) registerWithBridge(item);
   return usableRegistrar !== null;
 });
 registerExport("useItem", (source: unknown, item: unknown) => {
@@ -218,17 +258,19 @@ registerExport("useItem", (source: unknown, item: unknown) => {
   if (!Number.isInteger(id) || id <= 0 || typeof item !== "string") return;
   usable.get(item)?.(id);
 });
-registerExport("setReportsItemCounts", (on: unknown) => {
-  if (countsReported === (on === true)) return;
-  countsReported = on === true;
-  for (const listener of countingListeners) listener();
+registerExport("setReportsItemCounts", (reports: unknown) => {
+  setCounting(reports === true ? caller() : null);
 });
 registerExport(
   "itemCountChanged",
   (source: unknown, item: unknown, count: unknown) => {
     const id = Number(source);
     const n = Number(count);
-    if (!Number.isInteger(id) || typeof item !== "string" || !Number.isFinite(n))
+    if (
+      !Number.isInteger(id) ||
+      typeof item !== "string" ||
+      !Number.isFinite(n)
+    )
       return;
     for (const listener of countListeners) listener(id, item, n);
   },

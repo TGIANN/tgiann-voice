@@ -1,9 +1,4 @@
-import {
-  PlayerMap,
-  PlayerState,
-  stateBoolean,
-  stateNumber,
-} from "lib/server";
+import { PlayerMap, PlayerState, stateBoolean, stateNumber } from "lib/server";
 import { CUSTOM_MODE, parseProximity, type Proximity } from "common/proximity";
 import { proximityOf } from "common/settings";
 import { KEYS } from "common/voice";
@@ -11,10 +6,7 @@ import { checks } from "./checks";
 import { content } from "./content";
 import type { Router, Talker } from "./routing/router";
 
-export const proximityBag = new PlayerState(
-  KEYS.proximity,
-  parseProximity,
-);
+export const proximityBag = new PlayerState(KEYS.proximity, parseProximity);
 export const radioBag = new PlayerState(KEYS.radioChannel, stateNumber);
 export const callBag = new PlayerState(KEYS.callChannel, stateNumber);
 export const mutedBag = new PlayerState(KEYS.muted, stateBoolean);
@@ -22,7 +14,7 @@ export const speakerBag = new PlayerState(KEYS.callSpeaker, stateBoolean);
 
 /** One connected player's voice state; the server is its only writer. */
 export class VoicePlayer implements Talker {
-  /** 1-based index into the panel's ranges. */
+  /** 1-based index into the settings' ranges. */
   mode: number;
   /** A range a script set (`overrideProximityRange`), else null. */
   range: number | null = null;
@@ -89,7 +81,7 @@ export class Players {
     return player;
   }
 
-  /** A range of the panel (1-based); false when it does not exist or a script refused it. */
+  /** A range of the settings (1-based); false when it does not exist or a script refused it. */
   setMode(source: number, index: number): boolean {
     const player = this.players.get(source);
     if (!player || index < 1 || index > content.settings.modes.length)
@@ -121,7 +113,7 @@ export class Players {
     this.router.update(player);
   }
 
-  /** The panel's ranges changed: clamp every player's range index and place everyone again. */
+  /** The ranges changed: clamp every player's range index and place everyone again. */
   reload(): void {
     const count = content.settings.modes.length;
     for (const player of this.players.values()) {

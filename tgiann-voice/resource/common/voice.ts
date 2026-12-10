@@ -6,7 +6,7 @@ export const EVENTS = {
   megaphone: "tgiann-voice:megaphone",
   /** client -> server: the megaphone hold ended (vehicle, weapon, down, item gone). */
   megaphoneDown: "tgiann-voice:megaphoneDown",
-  /** client -> server: a range of the panel (1-based). */
+  /** client -> server: a range of the settings (1-based). */
   setMode: "tgiann-voice:setMode",
   /** client -> server: a script range on the Mumble backend (metres or null). */
   setRange: "tgiann-voice:setRange",
@@ -21,9 +21,9 @@ export const EVENTS = {
 } as const;
 
 /**
- * pma-voice's net and local events, kept by name and payload: ai-hud and third-party radio / phone scripts listen to
- * them, and some send the client -> server ones themselves. Radio events carry the frequency as one extra last argument
- * (pma's listeners ignore it).
+ * pma-voice compatible net and local events, same names and payloads: HUD, radio and phone scripts listen to them,
+ * and some send the client -> server ones themselves. Radio events carry the frequency as one extra last argument
+ * (listeners that do not expect it ignore it).
  */
 export const PMA = {
   setPlayerRadio: "pma-voice:setPlayerRadio",
@@ -45,11 +45,11 @@ export const PMA = {
   registerCustomSubmixes: "pma-voice:registerCustomSubmixes",
 } as const;
 
-/** State bag keys: pma-voice's player keys and tgiann-voice's own. */
+/** State bag keys: the pma-voice compatible player keys and tgiann-voice's own. */
 export const KEYS = {
-  /** pma-voice's range `{ index, distance, mode }` (HUDs read it). */
+  /** The range `{ index, distance, mode }` (HUDs read it). */
   proximity: "proximity",
-  /** A death script's down flag (ai-core's `dead`). */
+  /** A death script's down flag. */
   dead: "dead",
   backend: "tgiann-voice:backend",
   /** Scripts that bring their own radio / phone effect (`Takeover`). */
@@ -57,11 +57,11 @@ export const KEYS = {
   radioChannel: "radioChannel",
   callChannel: "callChannel",
   muted: "muted",
-  /** pma-voice's lasting voice effect of a player: the name of a registered submix. */
+  /** A player's lasting voice effect: the name of a registered submix. */
   submix: "submix",
   /** The player's phone loudspeaker is on. */
   callSpeaker: "callSpeaker",
-  /** pma-voice's death flag (death scripts written for pma). */
+  /** The death flag many death scripts set. */
   isDead: "isDead",
   /** true while the player holds the megaphone up (server-written; every client draws the prop locally). */
   megaphone: "tgiann-voice:megaphoneUp",

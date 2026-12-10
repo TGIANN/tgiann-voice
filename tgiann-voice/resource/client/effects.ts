@@ -27,7 +27,7 @@ const DEFAULTS = {
  */
 class Effects {
   enabled = false;
-  /** pma-voice `setEffectSubmix`: another script's submix id for the radio or the call. */
+  /** Another script's submix id for the radio or the call effect. */
   private readonly overrides: { radio: number | null; phone: number | null } = {
     radio: null,
     phone: null,
@@ -37,7 +37,7 @@ class Effects {
 
   setup(enabled: boolean): void {
     this.enabled = enabled;
-    // A talker's lasting effect (pma-voice `submix` bag) applies while no radio / call effect is on them.
+    // A talker's lasting effect (`submix` bag) applies while no radio / call effect is on them.
     submixBag.onChange((id) => {
       if (this.enabled && !this.active.has(id)) this.restore(id);
     });
@@ -47,7 +47,7 @@ class Effects {
     this.overrides[kind] = id >= 0 ? id : null;
   }
 
-  /** The submix of a kind, -1 when it is off: switched off in the panel or a running script brings its own. */
+  /** The submix of a kind, -1 when it is off: switched off in the settings or a running script brings its own. */
   submixOf(kind: "radio" | "phone"): number {
     const override = this.overrides[kind];
     if (override !== null) return override;
@@ -61,7 +61,7 @@ class Effects {
     return submixes.create(def.name, def.spec, GetCurrentResourceName());
   }
 
-  /** pma-voice `toggleVoice`: a talker's radio / phone / loudspeaker voice on or off. */
+  /** A talker's radio / phone / loudspeaker voice on or off. */
   toggle(serverId: number, on: boolean, kind: EffectKind): void {
     if (!this.enabled || state.mutedLocally.has(serverId)) return;
     if (on) {
@@ -81,7 +81,7 @@ class Effects {
     }, 250);
   }
 
-  /** pma-voice `toggleMutePlayer`: silences one player for this client only. */
+  /** Silences one player for this client only. */
   toggleMute(serverId: number): void {
     if (state.mutedLocally.delete(serverId)) {
       if (this.enabled) MumbleSetVolumeOverrideByServerId(serverId, -1);

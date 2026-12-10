@@ -7,7 +7,7 @@ import {
   type RecordReader,
 } from "lib/shared";
 
-/** A frequency span of the panel: optional access rule, optional animation. */
+/** A frequency span (`data/channels.json`): optional access rule, optional animation. */
 export interface Frequency {
   label: string;
   from: number;

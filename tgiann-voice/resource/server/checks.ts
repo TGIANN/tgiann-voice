@@ -28,7 +28,7 @@ function ask(fn: Callback, ...args: unknown[]): unknown {
   }
 }
 
-/** pma-voice's `addChannelCheck` and `overrideRadioNameGetter`, tgiann-voice's range and call checks, the panel's job frequencies. */
+/** Scripts' channel, name, range and call checks, and the access rules of `data/channels.json`. */
 class Checks {
   // Callbacks of other resources (the export's caller owns its entry), dropped when that resource stops.
   private readonly radio = new ByResource<number, Callback>();
@@ -41,7 +41,7 @@ class Checks {
     return register(this.calls, caller(), fn);
   }
 
-  /** A client asked to join a call: refused unless a phone script allows it (or the panel lets clients join). */
+  /** A client asked to join a call: refused unless a phone script allows it (or the settings let clients join). */
   canClientJoinCall(source: number, call: number): boolean {
     if (content.settings.clientCalls) return true;
     for (const fn of this.calls.values())
@@ -61,14 +61,14 @@ class Checks {
     return register(this.names, "name", fn);
   }
 
-  /** Whether a player may join a frequency: the panel's job ranges, then a script's check of that frequency. */
+  /** Whether a player may join a frequency: the span's access rule, then a script's check of that frequency. */
   canJoinRadio(source: number, channel: number): boolean {
     if (!this.jobAllows(source, channel)) return false;
     const fn = this.radio.get(channel);
     return !fn || Boolean(ask(fn, source));
   }
 
-  /** The panel's access rule of a frequency (re-checked when jobs, duty or gangs change). */
+  /** The access rule of a frequency's span (re-checked when jobs, duty or gangs change). */
   jobAllows(source: number, channel: number): boolean {
     const rule = content.frequencyOf(channel);
     return !rule || bridge.allows(source, rule.access);

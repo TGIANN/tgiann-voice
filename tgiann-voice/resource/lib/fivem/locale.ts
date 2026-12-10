@@ -2,7 +2,7 @@ import { formatText, isRecord } from "../shared";
 
 /**
  * Convar holding the language (`setr tgiann-voice:locale "tr"`); replicated so clients read it too. Without it the
- * server-wide `ai:locale` (ai-core servers), else English.
+ * server-wide `ai:locale`, else English.
  */
 export const LOCALE_CONVAR = "tgiann-voice:locale";
 const SHARED_LOCALE_CONVAR = "ai:locale";

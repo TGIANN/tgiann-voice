@@ -13,7 +13,9 @@ function onAnyStop(handler: (resource: string) => void): void {
   stopHandlers.push(handler);
   if (listening) return;
   listening = true;
-  const event = IsDuplicityVersion() ? "onResourceStop" : "onClientResourceStop";
+  const event = IsDuplicityVersion()
+    ? "onResourceStop"
+    : "onClientResourceStop";
   on(event, (resource: string) => {
     for (const stop of stopHandlers) stop(resource);
   });
