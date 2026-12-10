@@ -5,6 +5,7 @@ import { effects } from "./effects";
 import { FULL_BARS } from "common/signal";
 import { isChannelId, isServerId, parseMembers } from "./members";
 import { mumble } from "./mumble";
+import { removes } from "./removes";
 import { signal } from "./signal";
 import { backendKey, speakerBag, state, type SpeakerAudio } from "./state";
 
@@ -77,6 +78,8 @@ class Phone {
   /** Asks to join a call (0 hangs up); the server answers with the call the player is in. */
   setChannel(channel: number): void {
     if (!state.settings.phone) return;
+    removes.drop(channel);
+    removes.flush();
     emitNet(PMA.setPlayerCall, channel);
   }
 

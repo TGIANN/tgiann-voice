@@ -7,6 +7,7 @@ import { radioAnim } from "./anim";
 import { isServerId } from "./members";
 import { phone } from "./phone";
 import { radio } from "./radio";
+import { removes } from "./removes";
 import { proximityBag, state } from "./state";
 
 /**
@@ -48,32 +49,9 @@ function toko(name: string, fn: (...args: never[]) => unknown): void {
 const isRadio = (channel: number, asRadio: unknown) =>
   asRadio === true || asRadio === 1 || channel <= TOKO.radioMax;
 
-/** Removes of channels this client does not hear, sent once per tick: the server knows joins still on the way. */
-const removes = new Set<number>();
-let removesQueued = false;
-
-function sendRemoves(): void {
-  removesQueued = false;
-  const list: number[] = [];
-  for (const channel of removes) {
-    if (list.length === TOKO.maxRemoves) break;
-    removes.delete(channel);
-    list.push(channel);
-  }
-  emitNet(TOKO.removes, list);
-  if (removes.size > 0) queueRemoves();
-}
-
-function queueRemoves(): void {
-  if (removesQueued) return;
-  removesQueued = true;
-  setTimeout(sendRemoves, 0);
-}
-
 function addPlayerToRadio(channel: unknown, asRadio?: unknown): void {
   const id = toChannel(channel);
   if (id === null || id === 0) return;
-  removes.delete(id); // the last ask wins
   if (isRadio(id, asRadio)) radio.listen(id, true, true);
   else phone.setChannel(id);
 }
@@ -81,13 +59,11 @@ function addPlayerToRadio(channel: unknown, asRadio?: unknown): void {
 function removePlayerFromRadio(channel: unknown): void {
   const id = toChannel(channel);
   if (id === null || id === 0) return;
-  // a heard frequency leaves through the paced batch; anything else goes in this tick's list, after the requests
-  // already sent, and the server leaves the frequency or hangs up the call only when the player is in it (a join not
-  // sent yet is dropped here, it never reaches the server)
+  // a heard frequency leaves through the paced batch; anything else is decided by the server, which leaves the
+  // frequency or hangs up the call only when the player is in it (a join not sent yet is dropped here)
   if (state.radios.has(id)) return radio.listen(id, false);
   radio.cancel(id);
   removes.add(id);
-  queueRemoves();
 }
 
 const isPlayerInChannel = (channel: unknown): boolean => {

@@ -3,6 +3,7 @@ import { EVENTS, Locale, PMA, RADIO_CHANGES } from "common";
 import { radioAnim } from "./anim";
 import { effects, micClick } from "./effects";
 import { isChannelId, isServerId, parseMembers } from "./members";
+import { removes } from "./removes";
 import { retarget } from "./retarget";
 import { signal } from "./signal";
 import { deadBag, pmaDeadBag, state } from "./state";
@@ -98,7 +99,15 @@ class Radio {
 
   /** The active frequency; 0 leaves every frequency. The server answers with the result. */
   setChannel(channel: number): void {
-    if (state.settings.radio) emitNet(PMA.setPlayerRadio, channel);
+    if (!state.settings.radio) return;
+    // asks made before this one for the same frequency (or, with 0, for any) are replaced by it
+    if (channel === 0) {
+      this.changes.clear();
+      this.changeActive = 0;
+    } else this.changes.delete(channel);
+    removes.drop(channel);
+    removes.flush();
+    emitNet(PMA.setPlayerRadio, channel);
   }
 
   /**
@@ -107,6 +116,7 @@ class Radio {
    */
   listen(channel: number, on: boolean, active = false): void {
     if (!state.settings.radio) return;
+    removes.drop(channel);
     this.changes.delete(channel);
     this.changes.set(channel, on);
     if (on && active) this.changeActive = channel;
@@ -139,6 +149,7 @@ class Radio {
     if (this.changes.size === 0) this.changeActive = 0;
     if (changes.length > 0 || (active !== 0 && active !== state.radioChannel)) {
       this.nextSend = GetGameTimer() + RADIO_CHANGES.everyMs;
+      removes.flush();
       emitNet(EVENTS.radioChanges, changes, active);
     }
     if (this.changes.size > 0) {
