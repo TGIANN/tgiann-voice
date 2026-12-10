@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "tgiann-voice/data/signal.json",
+  "description": "Cell towers and dead zones for the phone and radio signal (settings signalPhone / signalRadio). A phone or radio script can give its own set instead through the setSignalTowers export.",
+  "type": "object",
+  "properties": {
+    "towers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "fullRange": {
+            "description": "Full bars within this many metres.",
+            "type": "number",
+            "minimum": 0
+          },
+          "maxRange": {
+            "description": "No signal past this many metres; 3, 2 and 1 bars in equal steps between.",
+            "type": "number",
+            "minimum": 50
+          },
+          "kinds": {
+            "description": "What the tower carries; both when left out.",
+            "type": "array",
+            "items": {
+              "enum": [
+                "radio",
+                "phone"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "penalty"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "sphere",
+              "mlo"
+            ],
+            "description": "sphere: within radius of the point; mlo: inside the interior whose origin is at x / y."
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 1
+          },
+          "penalty": {
+            "description": "Bars taken off.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          }
+        }
+      }
+    }
+  }
+}

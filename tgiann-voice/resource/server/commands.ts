@@ -5,6 +5,7 @@ import type { Mutes } from "./mute";
 import type { Players } from "./players";
 import { router } from "./routing/backend";
 import type { Router } from "./routing/router";
+import { describeSignal } from "./signal";
 import { groups, mutes, players } from "./state";
 
 const log = createLogger(ResourceName);
@@ -47,7 +48,11 @@ export function registerCommands(
         log.info(
           `${p.source}: range ${p.distance} m (mode ${p.mode}) radio ${p.radio} [${[...p.radios].join(",")}] call ${p.call}${p.speaker ? " speaker" : ""}${p.muted ? " muted" : ""}`,
         );
-      for (const line of [...groups.describe(), ...router.describe()])
+      for (const line of [
+        ...groups.describe(),
+        ...router.describe(),
+        ...describeSignal(),
+      ])
         log.info(line);
     },
     true,

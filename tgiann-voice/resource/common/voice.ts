@@ -18,7 +18,22 @@ export const EVENTS = {
   setSpeaker: "tgiann-voice:setSpeaker",
   /** server -> client: who a phone loudspeaker adds `{ send, hear }` (server ids). */
   callAudio: "tgiann-voice:callAudio",
+  /** server -> client: this player's bars (radio, phone), sent when they change. */
+  signal: "tgiann-voice:signal",
+  /** server -> client: (id, kind, bars) of a radio talker or call member, for the receiving side's effect. */
+  peerSignal: "tgiann-voice:peerSignal",
+  /** client -> server: the origin (x, y) of the interior the player is in, or nothing outside. */
+  interior: "tgiann-voice:interior",
+  /** server -> client: the jammer item was used, place one in front of the player. */
+  jammerPlace: "tgiann-voice:jammerPlace",
+  /** client -> server: where the jammer went (x, y, z, heading). */
+  jammerPlaced: "tgiann-voice:jammerPlaced",
+  /** client -> server: pick this item jammer up. */
+  jammerPickup: "tgiann-voice:jammerPickup",
 } as const;
+
+/** Local events other resources listen to: server `(source, kind, bars)`, client `(kind, bars)`. */
+export const SIGNAL_CHANGED = "tgiann-voice:signalChanged";
 
 /**
  * pma-voice compatible net and local events, same names and payloads: HUD, radio and phone scripts listen to them,

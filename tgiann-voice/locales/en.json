@@ -10,5 +10,10 @@
   "COMMAND_P_ID": "Player id",
   "COMMAND_P_SECONDS": "Seconds (default 900)",
   "RADIO_DIALOG_TITLE": "Radio",
-  "RADIO_DIALOG_FREQUENCY": "Frequency (0 leaves)"
+  "RADIO_DIALOG_FREQUENCY": "Frequency (0 leaves)",
+  "NOTIFY_NO_SIGNAL": "No signal.",
+  "NOTIFY_JAMMER_LIMIT": "You cannot place more jammers.",
+  "NOTIFY_JAMMER_PLACED": "Jammer placed.",
+  "NOTIFY_JAMMER_FULL": "You have no room for the jammer.",
+  "HELP_JAMMER_PICKUP": "~INPUT_CONTEXT~ Pick up the jammer"
 }

@@ -6,6 +6,7 @@ export { fromServer, onServerEvent } from "./netEvent";
 import { requestAnimDict } from "./streaming";
 
 export { requestAnimDict };
+export { requestModel } from "./streaming";
 export { cache } from "./cache";
 export { Keybind } from "./keybind";
 export { attachProp } from "./prop";

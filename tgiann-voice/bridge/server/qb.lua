@@ -45,6 +45,14 @@ VoiceBridge.setups.qb = function()
         return entry and (entry.amount or entry.count) or 0
     end)
 
+    VoiceBridge.setItemMover(function(source, item, delta)
+        if VoiceBridge.oxServer then return VoiceBridge.oxMoveItem(source, item, delta) end
+        local player = QBCore.Functions.GetPlayer(source)
+        if not player then return false end
+        if delta > 0 then return player.Functions.AddItem(item, delta) == true end
+        return player.Functions.RemoveItem(item, -delta) == true
+    end)
+
     VoiceBridge.setUsableItemRegistrar(function(item)
         QBCore.Functions.CreateUseableItem(item, function(source) VoiceBridge.useItem(source, item) end)
     end)

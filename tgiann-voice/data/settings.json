@@ -41,5 +41,23 @@
   "radioItem": true,
   "talkingFace": true,
   "megaphone": true,
-  "megaphoneRange": 40
+  "megaphoneRange": 40,
+  "signalPhone": false,
+  "signalRadio": false,
+  "signalInterval": 2000,
+  "signalInteriorPenalty": 1,
+  "signalVolumes": [
+    0.5,
+    0.7,
+    0.85
+  ],
+  "signalWeakEffect": true,
+  "jammer": true,
+  "jammerItem": true,
+  "jammerRadius": 30,
+  "jammerDuration": 30,
+  "jammerPerPlayer": 1,
+  "jammerRadio": true,
+  "jammerPhone": true,
+  "jammerModel": "ch_prop_ch_mobile_jammer_01x"
 }

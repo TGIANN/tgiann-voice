@@ -8,6 +8,8 @@ import { mumble } from "./mumble";
 import { phone } from "./phone";
 import { proximity } from "./proximity";
 import { radio } from "./radio";
+import { signal } from "./signal";
+import { isSignalKind } from "common/signal";
 import { backendKey, log, state } from "./state";
 import { registerSubmixExports } from "./submixExports";
 
@@ -147,6 +149,10 @@ export function registerClientExports(): void {
   );
   registerExport("getBackend", () => backendKey.get() ?? null);
   registerExport("isRadioTalking", () => state.radioPressed);
+  // Signal bars (0-4) of the radio or the phone; both when no kind is given.
+  registerExport("getSignal", (kind: unknown) =>
+    isSignalKind(kind) ? signal.own[kind] : { ...signal.own },
+  );
   registerSubmixExports(both);
 }
 

@@ -34,6 +34,7 @@ AddEventHandler("QBCore:Server:OnPlayerUnload", function(source) if attached() t
 VoiceBridge.setups.qbx = function()
 
     VoiceBridge.setItemCounter(VoiceBridge.oxItemCount)
+    VoiceBridge.setItemMover(VoiceBridge.oxMoveItem)
 
     VoiceBridge.setUsableItemRegistrar(function(item)
         exports.qbx_core:CreateUseableItem(item, function(source) VoiceBridge.useItem(source, item) end)

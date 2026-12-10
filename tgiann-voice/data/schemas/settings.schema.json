@@ -176,6 +176,79 @@
     "speakerBidirectional": {
       "description": "The call hears the people around: The other side of the call also hears the players standing next to the phone.",
       "type": "boolean"
+    },
+    "signalPhone": {
+      "description": "Phone signal: Calls need tower coverage (data/signal.json, or the towers a phone script gives). Outside coverage or in a jammer the call goes silent; between, it gets quieter and breaks up. Off: full signal everywhere.",
+      "type": "boolean"
+    },
+    "signalRadio": {
+      "description": "Radio signal: The radio needs tower coverage like the phone. Off: radios reach any distance (jammers still block them).",
+      "type": "boolean"
+    },
+    "signalInterval": {
+      "description": "Signal check: How often the server measures every player's bars, in milliseconds.",
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 10000
+    },
+    "signalInteriorPenalty": {
+      "description": "Interior penalty: Bars an interior takes off (a dead zone may take more).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "signalVolumes": {
+      "description": "Weak signal volume: The voice volume at 1, 2 and 3 bars (0 to 1). 4 bars is full volume, 0 bars is silence.",
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "signalWeakEffect": {
+      "description": "Breaking up: At 1 bar the voice gets a heavier, broken filter. Uses one more audio slot on each player's game.",
+      "type": "boolean"
+    },
+    "jammer": {
+      "description": "Jammers: Placed jammers (the item, or ones scripts add) block the radio and / or calls within their radius.",
+      "type": "boolean"
+    },
+    "jammerItem": {
+      "description": "Jammer item: Using the jammer item places one on the ground in front of the player; anyone can pick it up again.",
+      "type": "boolean"
+    },
+    "jammerRadius": {
+      "description": "Jammer radius: How far a placed jammer reaches, in metres.",
+      "type": "number",
+      "minimum": 5,
+      "maximum": 500
+    },
+    "jammerDuration": {
+      "description": "Jammer battery: Minutes a placed jammer works before it is gone. 0: until someone picks it up.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440
+    },
+    "jammerPerPlayer": {
+      "description": "Jammers per player: How many placed jammers one player can have at once.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "jammerRadio": {
+      "description": "Jammer blocks the radio: A placed jammer cuts the radio of everyone in its radius.",
+      "type": "boolean"
+    },
+    "jammerPhone": {
+      "description": "Jammer blocks calls: A placed jammer cuts the calls of everyone in its radius.",
+      "type": "boolean"
+    },
+    "jammerModel": {
+      "description": "Jammer prop: The model drawn for a placed jammer.",
+      "type": "string"
     }
   },
   "required": []

@@ -7,3 +7,5 @@ import "./backend";
 import "./radioItem";
 import "./megaphone";
 import "./face";
+import "./jammer";
+import "./signal";

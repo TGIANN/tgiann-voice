@@ -1,9 +1,10 @@
-import { cache, Keybind, onServerEvent, TickLoop } from "lib/client";
+import { cache, Keybind, notify, onServerEvent, TickLoop } from "lib/client";
 import { EVENTS, Locale, PMA } from "common";
 import { radioAnim } from "./anim";
 import { effects, micClick } from "./effects";
 import { isChannelId, isServerId, parseMembers } from "./members";
 import { retarget } from "./retarget";
+import { signal } from "./signal";
 import { deadBag, pmaDeadBag, state } from "./state";
 
 /** INPUT_PUSH_TO_TALK: held by script while the radio key is down, so the game transmits in push-to-talk mode too. */
@@ -24,6 +25,10 @@ class Radio {
       defaultKey: GetConvar("voice_defaultRadio", "LMENU"),
       onPressed: () => this.press(),
       onReleased: () => this.release(),
+    });
+    // Signal lost while talking: the server already stopped relaying.
+    signal.onOwn((kind, bars) => {
+      if (kind === "radio" && bars === 0) this.release();
     });
     onServerEvent(
       PMA.syncRadioData,
@@ -55,14 +60,20 @@ class Radio {
     onServerEvent(
       PMA.setTalkingOnRadio,
       {
-        args: ([id, talking, channel]) =>
+        args: ([id, talking, channel, bars]) =>
           isServerId(id) && typeof talking === "boolean"
-            ? [id, talking, isChannelId(channel) ? channel : 0]
+            ? [
+                id,
+                talking,
+                isChannelId(channel) ? channel : 0,
+                typeof bars === "number" ? bars : null,
+              ]
             : null,
       },
-      (id, talking, channel) => {
+      (id, talking, channel, bars) => {
         if (id === cache.serverId) return;
         this.radios(channel)?.set(id, talking);
+        if (talking && bars !== null) signal.setPeer(id, "radio", bars);
         effects.toggle(id, talking, "radio");
         micClick(talking);
       },
@@ -142,6 +153,8 @@ class Radio {
 
   private press(): void {
     if (state.radioPressed || !this.canTalk()) return;
+    if (signal.own.radio === 0)
+      return notify(Locale("NOTIFY_NO_SIGNAL"), "error");
     state.radioPressed = true;
     retarget();
     emitNet(PMA.setTalkingOnRadio, true);

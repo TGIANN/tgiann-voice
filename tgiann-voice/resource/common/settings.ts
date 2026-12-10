@@ -44,6 +44,30 @@ export interface Settings {
   speakerRadius: number;
   speakerVolume: number;
   speakerBidirectional: boolean;
+  /** Phone calls need tower coverage (`data/signal.json`, or what a script gave). */
+  signalPhone: boolean;
+  /** The radio needs tower coverage. */
+  signalRadio: boolean;
+  /** How often the server measures every player's bars, ms. */
+  signalInterval: number;
+  /** Bars an interior takes off (dead zones may take more). */
+  signalInteriorPenalty: number;
+  /** Volume at 1, 2 and 3 bars (4 is full; 0 is silence). */
+  signalVolumes: [number, number, number];
+  /** At 1 bar the voice gets a broken filter. */
+  signalWeakEffect: boolean;
+  /** Jammers block what they are set to block. */
+  jammer: boolean;
+  /** The `jammer` item places one. */
+  jammerItem: boolean;
+  jammerRadius: number;
+  /** Minutes a placed jammer works; 0 until someone picks it up. */
+  jammerDuration: number;
+  /** Placed jammers one player can have at once. */
+  jammerPerPlayer: number;
+  jammerRadio: boolean;
+  jammerPhone: boolean;
+  jammerModel: string;
 }
 
 export const DEFAULT_MODES: VoiceMode[] = [
@@ -51,6 +75,15 @@ export const DEFAULT_MODES: VoiceMode[] = [
   { label: "Normal", distance: 3 },
   { label: "Shouting", distance: 6 },
 ];
+
+function readVolumes(value: unknown): [number, number, number] {
+  const list = Array.isArray(value) ? value : [];
+  return [
+    num(list[0], 0.5, 0, 1),
+    num(list[1], 0.7, 0, 1),
+    num(list[2], 0.85, 0, 1),
+  ];
+}
 
 function readModes(value: unknown): VoiceMode[] {
   if (!Array.isArray(value)) return DEFAULT_MODES;
@@ -104,6 +137,20 @@ export function readSettings(raw: Record<string, unknown>): Settings {
     speakerRadius: num(raw.speakerRadius, 3, 0.5, 15),
     speakerVolume: int(raw.speakerVolume, 60, 0, 100),
     speakerBidirectional: bool(raw.speakerBidirectional, true),
+    signalPhone: bool(raw.signalPhone, false),
+    signalRadio: bool(raw.signalRadio, false),
+    signalInterval: int(raw.signalInterval, 2000, 500, 10000),
+    signalInteriorPenalty: int(raw.signalInteriorPenalty, 1, 0, 4),
+    signalVolumes: readVolumes(raw.signalVolumes),
+    signalWeakEffect: bool(raw.signalWeakEffect, true),
+    jammer: bool(raw.jammer, true),
+    jammerItem: bool(raw.jammerItem, true),
+    jammerRadius: num(raw.jammerRadius, 30, 5, 500),
+    jammerDuration: int(raw.jammerDuration, 30, 0, 1440),
+    jammerPerPlayer: int(raw.jammerPerPlayer, 1, 1, 10),
+    jammerRadio: bool(raw.jammerRadio, true),
+    jammerPhone: bool(raw.jammerPhone, true),
+    jammerModel: str(raw.jammerModel, "ch_prop_ch_mobile_jammer_01x", 64),
   };
 }
 

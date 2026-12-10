@@ -57,6 +57,29 @@ function VoiceBridge.setItemCounter(counter)
     voice:setItemCounter(counter)
 end
 
+--- `move(source, item, delta)` gives (delta > 0) or takes (delta < 0) items, true when the inventory did it.
+---@param move fun(source: number, item: string, delta: number): boolean
+function VoiceBridge.setItemMover(move)
+    voice:setItemMover(move)
+end
+
+--- ox_inventory gives or takes items; false when it cannot (stopped, full, not enough).
+---@param source number
+---@param item string
+---@param delta number
+---@return boolean
+function VoiceBridge.oxMoveItem(source, item, delta)
+    if not VoiceBridge.oxRunning() then return false end
+    local inventory = exports.ox_inventory
+    local ok, done = pcall(function()
+        if delta > 0 then
+            return inventory:CanCarryItem(source, item, delta) and inventory:AddItem(source, item, delta) == true
+        end
+        return inventory:RemoveItem(source, item, -delta) == true
+    end)
+    return ok and done == true
+end
+
 --- `register(item)` registers a usable item with the framework; its use calls `VoiceBridge.useItem(source, item)`.
 ---@param register fun(item: string)
 function VoiceBridge.setUsableItemRegistrar(register)
@@ -187,6 +210,7 @@ end
 local function detach()
     if VoiceBridge.framework ~= "none" and VoiceBridge.framework ~= "aicore" then
         voice:setItemCounter(nil)
+        voice:setItemMover(nil)
         voice:setHandsCheck(nil)
         voice:setUsableItemRegistrar(nil)
         if reportsCounts then VoiceBridge.setReportsCounts(false) end

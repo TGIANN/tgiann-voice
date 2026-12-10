@@ -4,6 +4,7 @@ import { EVENTS, PMA } from "common";
 import { effects } from "./effects";
 import { isChannelId, isServerId, parseMembers } from "./members";
 import { mumble } from "./mumble";
+import { signal } from "./signal";
 import { backendKey, speakerBag, state, type SpeakerAudio } from "./state";
 
 const ids = (v: unknown): number[] =>
@@ -77,10 +78,14 @@ class Phone {
       const others = [...state.call.keys()].filter((m) => m !== id);
       state.call.clear();
       state.callChannel = 0;
-      for (const member of others) effects.toggle(member, false, "phone");
+      for (const member of others) {
+        effects.toggle(member, false, "phone");
+        signal.forget(member, "phone");
+      }
     } else {
       state.call.delete(id);
       effects.toggle(id, false, "phone");
+      signal.forget(id, "phone");
     }
     this.retarget();
   }

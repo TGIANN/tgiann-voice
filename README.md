@@ -10,6 +10,8 @@ Free and open source (GPL-3.0). Works with ESX, QBCore, Qbox and Kora out of the
 - Radio: several frequencies at once, one to talk on, frequency spans locked to jobs, gangs or on-duty players, talk animation sets, mic clicks, radio sound effect.
 - Phone calls with a loudspeaker (people around hear both sides) and a phone sound effect.
 - Usable `radio` item (frequency dialog) and `megaphone` item (longer range while held, prop in the hand).
+- Cell signal for the radio and calls: towers, dead zones and interiors give 0 to 4 bars; a weak signal makes the voice quieter and breaks it up, no signal cuts it. Ships with the towers and dead zones of the whole map.
+- Jammers: a usable `jammer` item puts one on the ground that cuts the radio and calls around it; scripts can add their own.
 - Admin mute that survives a reconnect, script ranges, custom submixes.
 - The server owns all voice state: clients ask, the server checks and writes.
 - Radio and phone scripts can bring their own effects, their own `radio` item and their own Mumble routing through a few exports.
@@ -40,6 +42,7 @@ The release zip is built and ready, no build tools needed. The source builds wit
 - pma-voice's convars still work (`voice_defaultVoiceMode`, `voice_enableRadios`, `voice_defaultRadioVolume`, `voice_enableSubmix`, `voice_enableRadioAnim`, ...): a convar fills a setting that `settings.json` leaves at its default.
 - `setr tgiann-voice:locale "en"`: the language, a file in `locales/`. Translations are welcome.
 - `set tgiann-voice:framework "auto"`: which framework bridge runs (`esx`, `qb`, `qbx` or `none`); `auto` picks the running framework. The bridge attaches when the framework starts, also after TGIANN Voice, and lets go when it stops.
+- `data/signal.json`: the cell towers and dead zones (`data/schemas/signal.schema.json`). The signal is off by default: turn on `signalPhone` and / or `signalRadio` in `settings.json`. Jammers are on by default; the `jammer*` settings set their radius, battery and what they block.
 - Item rules (radio, megaphone) apply only to items the inventory defines: the console says so at start when `radio` is missing.
 
 Restart the resource after editing these files. A framework or admin panel resource can also change the config live through the `setConfig` export (below).
@@ -54,7 +57,7 @@ add_ace group.admin command.voicedebug allow
 ```
 
 - `/muteply <id> [seconds]`: mute or unmute a player (default 900 seconds).
-- `/voicedebug`: prints every player's voice state to the server console.
+- `/voicedebug`: prints every player's voice state to the server console, with their signal bars and every jammer.
 
 ## For developers
 
@@ -88,6 +91,24 @@ Several scripts may hold the same kind; TGIANN Voice's own goes back when the la
 | `useOwnRadioItem(on)` | server | The script owns the `radio` item: TGIANN Voice does not register it and its item rule is off. `on = false` gives it back. Call it before registering your item, so yours is the last registration. |
 | `setVoiceTargets(players)` | client | For a script that routes its own audio on Mumble: the players who must hear this player (a list of server ids or a `{ [serverId] = true }` table), kept in the voice target until the next call; `nil` or empty clears it. |
 
+### Signal and jammers
+
+The server measures every player's bars (0 to 4) for the radio and for calls from where they stand: the best tower that carries the kind, minus the interior penalty or the highest dead zone penalty; inside a jammer of that kind, 0. A voice reaches a listener with the lower bars of the two ends: 4 is full volume, 3 to 1 get quieter (`signalVolumes`), 1 also gets a broken filter, 0 is silent. With no radio signal the player cannot talk on the radio.
+
+| Export | Side | What it does |
+|---|---|---|
+| `getPlayerSignal(source, kind)` | server | Bars of `"radio"` or `"phone"`; without `kind`, `{ radio, phone }`. |
+| `setSignalTowers({ towers, zones })` | server | Your script's towers and dead zones (same rows as `data/signal.json`). While any script gave a set, those replace the file's; `nil` takes yours back, and it goes when your script stops. |
+| `addJammer({ x, y, z, radius, radio, phone, prop, minutes })` | server | A jammer owned by your script; returns its id. `radius`, `radio` and `phone` default to the settings, `prop = true` draws the jammer model, `minutes` (0 = until removed) is its battery. It goes when your script stops. |
+| `removeJammer(id)`, `getJammers()` | server | Removes one of your jammers; lists every jammer. |
+| `getSignal(kind)` | client | This player's bars, as above. |
+
+The events `tgiann-voice:signalChanged` tell other resources about a change: on the server `(source, kind, bars)`, on the client `(kind, bars)`.
+
+The features turn on and off through `setConfig`, for example `exports['tgiann-voice']:setConfig({ settings = { signalPhone = true, jammer = false } })`.
+
+On FiveM for GTA V Enhanced the server cuts the audio of a player without signal; the weak signal volume and filter need the client's Mumble natives, so they work on Legacy (and on Enhanced only with `sv_mumble`).
+
 ### Framework bridge
 
 TGIANN Voice knows no framework itself. A bridge tells it who a player is and what they carry through these server exports of `tgiann-voice`. The built-in bridges are in `bridge/server/` (`esx.lua`; `qb.lua` for QBCore and Kora; `qbx.lua`), attached by `main.lua`. For another framework, copy one and change the calls. What a resource gives through these exports (functions, players) is dropped when that resource stops.
@@ -96,6 +117,7 @@ TGIANN Voice knows no framework itself. A bridge tells it who a player is and wh
 |---|---|
 | `setPlayerInfo(source, info)` | `info = { name, jobs = {{ name, grade }}, gangs = {{ name, grade }}, dutyJob }` when the player's character loads or changes (job, grade, duty, gang); `nil` when they leave the character. Grades start at 0. `dutyJob` is the job they are on duty in (`nil` when off duty); a framework without duty sends the job itself. |
 | `setItemCounter(fn(source, item) -> count)` | How many of an item the player carries; `nil` when that is unknown (an item the inventory does not define, an inventory that cannot answer): the item rule does not apply then. Without a counter, item rules do not apply. |
+| `setItemMover(fn(source, item, delta) -> boolean)` | Gives (`delta` > 0) or takes (`delta` < 0) items; `true` only when the inventory did it. The `jammer` item needs it (placing takes the item, picking up gives it back). |
 | `setUsableItemRegistrar(fn(item))` | Registers a usable item with the framework; using it calls `useItem(source, item)`. |
 | `useItem(source, item)` | A player used an item registered above. |
 | `setHandsCheck(fn(source) -> boolean)` | `false` while the player is dead, down or cuffed (no megaphone then). |

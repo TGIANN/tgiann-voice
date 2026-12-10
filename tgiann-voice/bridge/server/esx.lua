@@ -52,6 +52,21 @@ VoiceBridge.setups.esx = function()
         return entry and entry.count or 0
     end)
 
+    VoiceBridge.setItemMover(function(source, item, delta)
+        if VoiceBridge.oxServer then return VoiceBridge.oxMoveItem(source, item, delta) end
+        local xPlayer = ESX.GetPlayerFromId(source)
+        if not xPlayer then return false end
+        if delta > 0 then
+            if not xPlayer.canCarryItem(item, delta) then return false end
+            xPlayer.addInventoryItem(item, delta)
+            return true
+        end
+        local entry = xPlayer.getInventoryItem(item)
+        if not entry or (entry.count or 0) < -delta then return false end
+        xPlayer.removeInventoryItem(item, -delta)
+        return true
+    end)
+
     VoiceBridge.setUsableItemRegistrar(function(item)
         ESX.RegisterUsableItem(item, function(source) VoiceBridge.useItem(source, item) end)
     end)

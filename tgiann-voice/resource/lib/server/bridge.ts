@@ -43,6 +43,7 @@ const countListeners: Array<
 > = [];
 const countingListeners: Array<() => void> = [];
 let itemCounter: Hook | null = null;
+let itemMover: Hook | null = null;
 let handsCheck: Hook | null = null;
 let usableRegistrar: Hook | null = null;
 let countsReported: string | null = null;
@@ -144,6 +145,25 @@ export const bridge = {
     }
   },
 
+  /**
+   * Gives (`delta` > 0) or takes (`delta` < 0) items; true only when the inventory did it (a full inventory, a missing
+   * item or no inventory bridge is false).
+   */
+  moveItem(source: number, item: string, delta: number): boolean {
+    if (!itemMover || delta === 0) return false;
+    try {
+      return itemMover.fn(source, item, delta) === true;
+    } catch (error) {
+      log.error(`the item mover failed for ${source} (${item})`, error);
+      return false;
+    }
+  },
+
+  /** Whether a bridge can give and take items (`setItemMover`). */
+  movesItems(): boolean {
+    return itemMover !== null;
+  },
+
   /** Whether the player has the item; true when no inventory is known. */
   hasItem(source: number, item: string): boolean {
     const count = this.itemCount(source, item);
@@ -218,6 +238,7 @@ function setCounting(owner: string | null): void {
 on("onResourceStop", (resource: string) => {
   if (resource === GetCurrentResourceName()) return;
   if (itemCounter?.owner === resource) itemCounter = null;
+  if (itemMover?.owner === resource) itemMover = null;
   if (handsCheck?.owner === resource) handsCheck = null;
   if (usableRegistrar?.owner === resource) usableRegistrar = null;
   if (countsReported === resource) setCounting(null);
@@ -247,6 +268,10 @@ registerExport("setPlayerInfo", (source: unknown, info: unknown) => {
 registerExport("setItemCounter", (counter: unknown) => {
   itemCounter = hook(counter);
   return itemCounter !== null;
+});
+registerExport("setItemMover", (mover: unknown) => {
+  itemMover = hook(mover);
+  return itemMover !== null;
 });
 registerExport("setHandsCheck", (check: unknown) => {
   handsCheck = hook(check);

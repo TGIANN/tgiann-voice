@@ -1,5 +1,7 @@
 import { bridge } from "lib/server";
-import { Locale, PMA } from "common";
+import { EVENTS, Locale, PMA } from "common";
+import type { SignalKind } from "common/signal";
+import { barsOf, cutOff } from "../bars";
 import { checks } from "../checks";
 import { content } from "../content";
 import { callBag, radioBag, type Players, type VoicePlayer } from "../players";
@@ -79,16 +81,59 @@ export class Groups {
     if (player) this.talk(player, talking);
   }
 
-  /** Talking on the active frequency (the player may already have left `players` while dropping). */
+  /**
+   * Talking on the active frequency (the player may already have left `players` while dropping); not without radio
+   * signal. Members get the talker's bars as one more argument, for their side of the weak signal effect.
+   */
   private talk(player: VoicePlayer, talking: boolean): void {
     const { source, radio: channel } = player;
     const members = this.radios.get(channel);
     if (!members?.has(source) || members.get(source) === talking) return;
+    if (talking && cutOff(source, "radio")) return;
     members.set(source, talking);
+    const bars = barsOf(source, "radio");
     for (const member of members.keys())
       if (member !== source)
-        emitNet(PMA.setTalkingOnRadio, member, source, talking, channel);
+        emitNet(PMA.setTalkingOnRadio, member, source, talking, channel, bars);
     this.router.radioTalk(source, channel, talking);
+  }
+
+  /**
+   * A player's bars changed (`signal.ts`). The radio: a talker who lost signal stops, the active frequency's members
+   * get a talker's new bars. A call: its members get them. Losing or regaining all signal takes the player out of, or
+   * back into, the routing of their frequencies or call (on Enhanced the server carries that audio; on Mumble the
+   * clients silence it from the bars).
+   */
+  signalChanged(
+    source: number,
+    kind: SignalKind,
+    bars: number,
+    old: number,
+  ): void {
+    const player = this.players.get(source);
+    if (!player) return;
+    const cut = bars === 0;
+    const flipped = cut !== (old === 0);
+    if (kind === "radio") {
+      const members = this.radios.get(player.radio);
+      if (cut) this.talk(player, false);
+      else if (members?.get(source) === true)
+        for (const member of members.keys())
+          if (member !== source)
+            emitNet(EVENTS.peerSignal, member, source, kind, bars);
+      if (flipped)
+        for (const channel of player.radios)
+          if (cut) this.router.radioLeave(source, channel);
+          else this.router.radioJoin(source, channel);
+      return;
+    }
+    if (player.call === 0) return;
+    for (const member of this.calls.members(player.call).keys())
+      if (member !== source)
+        emitNet(EVENTS.peerSignal, member, source, kind, bars);
+    if (flipped)
+      if (cut) this.router.callLeave(source, player.call);
+      else this.router.callJoin(source, player.call);
   }
 
   /** Puts the player in a call; 0 hangs up. */
@@ -179,7 +224,7 @@ export class Groups {
     members.set(source, false);
     player.radios.add(channel);
     emitNet(PMA.syncRadioData, source, table(members), name, channel);
-    this.router.radioJoin(source, channel);
+    if (!cutOff(source, "radio")) this.router.radioJoin(source, channel);
   }
 
   private leaveRadio(player: VoicePlayer, channel: number): void {
@@ -193,6 +238,7 @@ export class Groups {
       emitNet(PMA.removePlayerFromRadio, member, player.source, channel);
     members.delete(player.source);
     if (members.size === 0) this.radios.delete(channel);
-    this.router.radioLeave(player.source, channel);
+    if (!cutOff(player.source, "radio"))
+      this.router.radioLeave(player.source, channel);
   }
 }

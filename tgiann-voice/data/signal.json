@@ -1,0 +1,807 @@
+{
+  "$schema": "./schemas/signal.schema.json",
+  "towers": [
+    {
+      "label": "Vespucci Blvd, Pillbox Hill",
+      "x": 98.89,
+      "y": -870.87,
+      "z": 136.92,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Kimble Hill Dr, Vinewood Hills",
+      "x": -99.3531,
+      "y": 596.7311,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Elgin Ave, Hawick",
+      "x": 552,
+      "y": -28.2,
+      "z": 93.86,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Occupation Ave, Alta",
+      "x": 80.3874,
+      "y": -292.8489,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Mirror Park Blvd, Mirror Park",
+      "x": 1176.5738,
+      "y": -559.5768,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Chupacabra St, Elysian Island",
+      "x": -418.45,
+      "y": -2804.49,
+      "z": 14.81,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Buccaneer Way, Terminal",
+      "x": 802.34,
+      "y": -2996.21,
+      "z": 27.37,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Chupacabra St, Elysian Island 2",
+      "x": 206.4783,
+      "y": -2599.4385,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Buccaneer Way, Elysian Island",
+      "x": 207.65,
+      "y": -3307.4,
+      "z": 39.52,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Davis Ave, Davis",
+      "x": 268.7073,
+      "y": -1566.2204,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Carson Ave, Cypress Flats",
+      "x": 548.35,
+      "y": -2219.76,
+      "z": 67.95,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "West Eclipse Blvd, Rockford Hills",
+      "x": -769.82,
+      "y": 255.01,
+      "z": 134.74,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Runway1, Los Santos International Airpor",
+      "x": -1921.9798,
+      "y": -3032.1732,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "New Empire Way, Los Santos International",
+      "x": -1125.1205,
+      "y": -3432.8961,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Runway1, Los Santos International Airpor",
+      "x": -1168.6105,
+      "y": -2587.897,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Del Perro Fwy, Little Seoul",
+      "x": -597.4975,
+      "y": -500.1997,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Palomino Ave, Little Seoul",
+      "x": -598.83,
+      "y": -917.81,
+      "z": 35.84,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "West Eclipse Blvd, Richman",
+      "x": -1421.7524,
+      "y": -30.7139,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Bay City Ave, Del Perro",
+      "x": -1525.9,
+      "y": -596.8,
+      "z": 66.52,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Ace Jones Dr, Vinewood Hills",
+      "x": -1711.98,
+      "y": 478.33,
+      "z": 127.19,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Kortz Dr, Pacific Bluffs",
+      "x": -2311.6,
+      "y": 335.44,
+      "z": 187.6,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Baytree Canyon Rd, Vinewood Hills 2",
+      "x": 217.06,
+      "y": 1140.44,
+      "z": 230.26,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Mt Haan Dr, Galileo Park",
+      "x": 758.47,
+      "y": 1273.72,
+      "z": 405.94,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Marlowe Dr, Vinewood Hills",
+      "x": 668.78,
+      "y": 590.32,
+      "z": 136.99,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Vinewood Park Dr, Vinewood Racetrack",
+      "x": 1164.3147,
+      "y": 124.5914,
+      "z": 0,
+      "fullRange": 250,
+      "maxRange": 800
+    },
+    {
+      "label": "Great Ocean Hwy, Mount Chiliad",
+      "x": 450.93,
+      "y": 5566.45,
+      "z": 795.44,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Procopio Promenade, Paleto Bay",
+      "x": -449.06,
+      "y": 6019.92,
+      "z": 35.57,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Great Ocean Hwy, Paleto Bay",
+      "x": 41.179,
+      "y": 6553.4279,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Chianski Passage, Humane Labs and Resear",
+      "x": 3535.3207,
+      "y": 3750.3547,
+      "z": 0,
+      "fullRange": 200,
+      "maxRange": 1200
+    },
+    {
+      "label": "Fort Zancudo Approach Rd, Fort Zancudo",
+      "x": -2139.8681,
+      "y": 3115.5765,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Zancudo Ave, Sandy Shores",
+      "x": 1695.49,
+      "y": 3614.86,
+      "z": 37.8,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Route 68, Grand Senora Desert",
+      "x": 715.3,
+      "y": 2582.81,
+      "z": 81.21,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Route 68, Bolingbroke Penitentiary",
+      "x": 1701.5554,
+      "y": 2595.124,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Senora Rd, Grand Senora Desert",
+      "x": 1407.91,
+      "y": 2117.49,
+      "z": 104.1,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Dutch London St, La Puerta",
+      "x": -699.6883,
+      "y": -1909.7414,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Davis Ave, Maze Bank Arena",
+      "x": -307.9414,
+      "y": -1817.1467,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Palomino Fwy, Tataviam Mountains",
+      "x": 2579.5579,
+      "y": 410.2249,
+      "z": 108.4568,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Senora Way, Palmer-Taylor Power Station",
+      "x": 2690.3967,
+      "y": 1642.7449,
+      "z": 24.5805,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Sustancia Rd, N.O.O.S.E",
+      "x": 2492.786,
+      "y": -435.4958,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Great Ocean Hwy, Mount Chiliad 2",
+      "x": 1182.3922,
+      "y": 6411.7212,
+      "z": 48.586,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Great Ocean Hwy, Chiliad Mountain State ",
+      "x": -1356.5483,
+      "y": 4849.8281,
+      "z": 138.0838,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Banham Canyon Dr, Tongva Hills",
+      "x": -3008.5544,
+      "y": 1704.0256,
+      "z": 44.6332,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Ineseno Road, Chumash",
+      "x": -3094.9658,
+      "y": 863.9202,
+      "z": 36.5924,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Palomino Ave, San Andreas",
+      "x": -1255.6421,
+      "y": -1396.9091,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "North Sheldon Ave, Vinewood Hills",
+      "x": -836.7013,
+      "y": 850.1918,
+      "z": 202.886,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Seaview Rd, Grapeseed",
+      "x": 2026.7595,
+      "y": 4729.8237,
+      "z": 41.6302,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Senora Fwy, Mount Chiliad",
+      "x": 2016.9045,
+      "y": 6270.7261,
+      "z": 46.3074,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Senora Fwy, San Chianski Mountain Range",
+      "x": 2601.136,
+      "y": 5032.5552,
+      "z": 44.8804,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Senora Fwy, San Chianski Mountain Range",
+      "x": 2828.8787,
+      "y": 4156.5957,
+      "z": 48.2632,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Senora Fwy, Grand Senora Desert",
+      "x": 2467.6133,
+      "y": 3038.7227,
+      "z": 46.0666,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Los Santos Freeway, Vinewood Hills",
+      "x": 1571.0028,
+      "y": 1233.8522,
+      "z": 96.9722,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Senora Way, Tataviam Mountains",
+      "x": 2598.771,
+      "y": 1015.1808,
+      "z": 66.0674,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Capital Blvd, La Mesa",
+      "x": 963.7183,
+      "y": -1400.9333,
+      "z": 32.079,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "South Shambles St, El Burro Heights",
+      "x": 1068.8742,
+      "y": -2294.5028,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Great Ocean Hwy, Lago Zancudo",
+      "x": -2686.3491,
+      "y": 2308.427,
+      "z": 19.2207,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Calafia Rd, Zancudo River",
+      "x": 238.9034,
+      "y": 3375.5171,
+      "z": 39.9582,
+      "fullRange": 500,
+      "maxRange": 1500
+    },
+    {
+      "label": "Magellan Ave, Del Perro Beach",
+      "x": -1635.1023,
+      "y": -898.2034,
+      "z": 0,
+      "fullRange": 500,
+      "maxRange": 1500
+    }
+  ],
+  "zones": [
+    {
+      "label": "LSIA Terminal Subway",
+      "type": "mlo",
+      "x": -1045.8938,
+      "y": -2751.5435,
+      "z": 8.38,
+      "penalty": 3
+    },
+    {
+      "label": "LSIA Park Subway",
+      "type": "mlo",
+      "x": -939.7841,
+      "y": -2343.2712,
+      "z": 1.9208,
+      "penalty": 3
+    },
+    {
+      "label": "Little Seoul Subway",
+      "type": "mlo",
+      "x": -490.2946,
+      "y": -714.5948,
+      "z": 25.9671,
+      "penalty": 3
+    },
+    {
+      "label": "Del Perro Subway",
+      "type": "mlo",
+      "x": -1361.089,
+      "y": -522.0778,
+      "z": 26.0645,
+      "penalty": 3
+    },
+    {
+      "label": "Burton Subway",
+      "type": "mlo",
+      "x": -247.4709,
+      "y": -322.4844,
+      "z": 24.9622,
+      "penalty": 3
+    },
+    {
+      "label": "Del Perro Tunnel 1",
+      "type": "mlo",
+      "x": -1531.5619,
+      "y": -762.3905,
+      "z": 13.8451,
+      "penalty": 2
+    },
+    {
+      "label": "Del Perro Tunnel 2",
+      "type": "mlo",
+      "x": -1411.9701,
+      "y": -759.5181,
+      "z": 14.0455,
+      "penalty": 2
+    },
+    {
+      "label": "Del Perro Tunnel 3",
+      "type": "mlo",
+      "x": -1292.5018,
+      "y": -730.766,
+      "z": 13.2987,
+      "penalty": 2
+    },
+    {
+      "label": "Del Perro Tunnel 4",
+      "type": "mlo",
+      "x": -1190.7303,
+      "y": -685.5159,
+      "z": 13.2969,
+      "penalty": 2
+    },
+    {
+      "label": "LSIA Tunnel 1",
+      "type": "mlo",
+      "x": 926.4282,
+      "y": -488.7372,
+      "z": 32.3564,
+      "penalty": 2
+    },
+    {
+      "label": "LSIA Tunnel 2",
+      "type": "mlo",
+      "x": 1083.2495,
+      "y": -502.5421,
+      "z": 34.7412,
+      "penalty": 2
+    },
+    {
+      "label": "LSIA Tunnel 3",
+      "type": "mlo",
+      "x": 1213.4468,
+      "y": -597.7991,
+      "z": 37.661,
+      "penalty": 2
+    },
+    {
+      "label": "LSIA Tunnel 4",
+      "type": "mlo",
+      "x": 1248.4438,
+      "y": -773.601,
+      "z": 46.2125,
+      "penalty": 2
+    },
+    {
+      "label": "LSIA Tunnel 5",
+      "type": "mlo",
+      "x": 1314.4827,
+      "y": -904.1921,
+      "z": 55.0668,
+      "penalty": 2
+    },
+    {
+      "label": "Vespucci Tunnel 1",
+      "type": "mlo",
+      "x": -1680.3511,
+      "y": -928.9619,
+      "z": 0,
+      "penalty": 2
+    },
+    {
+      "label": "Vespucci Tunnel 2",
+      "type": "mlo",
+      "x": -1562.1555,
+      "y": -876.8003,
+      "z": 0,
+      "penalty": 2
+    },
+    {
+      "label": "Vespucci Tunnel 3",
+      "type": "mlo",
+      "x": -1429.2864,
+      "y": -822.6564,
+      "z": 0,
+      "penalty": 2
+    },
+    {
+      "label": "Vespucci Tunnel 4",
+      "type": "mlo",
+      "x": -1316.896,
+      "y": -843.5151,
+      "z": 0,
+      "penalty": 2
+    },
+    {
+      "label": "Vespucci Tunnel 5",
+      "type": "mlo",
+      "x": -1249.6685,
+      "y": -896.2704,
+      "z": 0,
+      "penalty": 2
+    },
+    {
+      "label": "Paleto Tunnel 1",
+      "type": "mlo",
+      "x": 2341.3538,
+      "y": 5814.8867,
+      "z": 47.8482,
+      "penalty": 2
+    },
+    {
+      "label": "Paleto Tunnel 2",
+      "type": "mlo",
+      "x": 2250.4387,
+      "y": 5915.552,
+      "z": 50.2989,
+      "penalty": 2
+    },
+    {
+      "label": "Paleto Tunnel 3",
+      "type": "mlo",
+      "x": 2159.8167,
+      "y": 5995.8594,
+      "z": 52.2808,
+      "penalty": 2
+    },
+    {
+      "label": "Rail Tunnel 1",
+      "type": "mlo",
+      "x": -441.9593,
+      "y": 4061.6692,
+      "z": 85.867,
+      "penalty": 2
+    },
+    {
+      "label": "Rail Tunnel 2",
+      "type": "mlo",
+      "x": -457.8489,
+      "y": 4125.5117,
+      "z": 85.867,
+      "penalty": 2
+    },
+    {
+      "label": "Rail Tunnel 3",
+      "type": "mlo",
+      "x": -476.0251,
+      "y": 4201.551,
+      "z": 87.9252,
+      "penalty": 2
+    },
+    {
+      "label": "Rail Tunnel 4",
+      "type": "mlo",
+      "x": -493.6141,
+      "y": 4275.5527,
+      "z": 89.1021,
+      "penalty": 2
+    },
+    {
+      "label": "Rail Tunnel 5",
+      "type": "mlo",
+      "x": 2570.8496,
+      "y": 3907.9458,
+      "z": 43.1604,
+      "penalty": 2
+    },
+    {
+      "label": "Great Ocean Tunnel 1",
+      "type": "mlo",
+      "x": -2582.9526,
+      "y": 3268.0618,
+      "z": 14.7993,
+      "penalty": 2
+    },
+    {
+      "label": "Great Ocean Tunnel 2",
+      "type": "mlo",
+      "x": -2596.724,
+      "y": 3088.8577,
+      "z": 15.9667,
+      "penalty": 2
+    },
+    {
+      "label": "Mine",
+      "type": "mlo",
+      "x": -592.8129,
+      "y": 2077.3113,
+      "z": 132.0119,
+      "penalty": 3
+    },
+    {
+      "label": "Strawberry Tunnel 1",
+      "type": "mlo",
+      "x": 319.3211,
+      "y": -1896.9698,
+      "z": 20.9086,
+      "penalty": 2
+    },
+    {
+      "label": "Strawberry Tunnel 2",
+      "type": "mlo",
+      "x": 406.8031,
+      "y": -1978.2761,
+      "z": 19.7086,
+      "penalty": 2
+    },
+    {
+      "label": "Strawberry Tunnel 2b",
+      "type": "mlo",
+      "x": 465.1387,
+      "y": -2025.4861,
+      "z": 18.3661,
+      "penalty": 2
+    },
+    {
+      "label": "Strawberry Tunnel 2b End",
+      "type": "mlo",
+      "x": 513.9141,
+      "y": -2009.821,
+      "z": 19.6486,
+      "penalty": 2
+    },
+    {
+      "label": "Strawberry Tunnel 3",
+      "type": "mlo",
+      "x": 434.3013,
+      "y": -1945.3098,
+      "z": 19.6448,
+      "penalty": 2
+    },
+    {
+      "label": "Strawberry Tunnel 3b",
+      "type": "mlo",
+      "x": 512.4116,
+      "y": -1908.551,
+      "z": 19.7086,
+      "penalty": 2
+    },
+    {
+      "label": "Strawberry Tunnel 3b End",
+      "type": "mlo",
+      "x": 569.6733,
+      "y": -1920.1726,
+      "z": 19.6009,
+      "penalty": 2
+    },
+    {
+      "label": "Strawberry Tunnel Short",
+      "type": "mlo",
+      "x": 558.5098,
+      "y": -1486.6243,
+      "z": 22.7366,
+      "penalty": 2
+    },
+    {
+      "label": "Little Seoul Carpark",
+      "type": "mlo",
+      "x": -675.7747,
+      "y": -606.4055,
+      "z": 26.7473,
+      "penalty": 2
+    },
+    {
+      "label": "Little Seoul Roadtunnel",
+      "type": "mlo",
+      "x": -573.6203,
+      "y": -580.9265,
+      "z": 25.9449,
+      "penalty": 2
+    },
+    {
+      "label": "Pillbox Hill Tunnel",
+      "type": "mlo",
+      "x": 204.92,
+      "y": -601.57,
+      "z": 29.42,
+      "penalty": 2
+    },
+    {
+      "label": "La Mesa Subway",
+      "type": "mlo",
+      "x": 538.02,
+      "y": -659.76,
+      "z": 17.43,
+      "penalty": 3
+    },
+    {
+      "label": "La Mesa Subway",
+      "type": "mlo",
+      "x": 141.2,
+      "y": -717.22,
+      "z": 34.77,
+      "penalty": 1
+    }
+  ]
+}

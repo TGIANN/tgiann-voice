@@ -8,3 +8,5 @@ import "./settingsChange";
 import "./clientRequests";
 import "./radioItem";
 import "./megaphone";
+import "./jammers";
+import "./signal";

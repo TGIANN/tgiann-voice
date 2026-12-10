@@ -1,3 +1,5 @@
+import { FULL_BARS } from "common/signal";
+import { signal } from "./signal";
 import { submixes } from "./submixes";
 import { state, submixBag, takeoverKey } from "./state";
 
@@ -19,6 +21,23 @@ const DEFAULTS = {
       output: 1,
     },
   },
+  /** A voice at 1 bar: narrower and broken up (the radio filter's distortion). */
+  weak: {
+    name: "WeakSignal",
+    spec: {
+      radioFx: true,
+      slot: 0,
+      intParams: { default: 1 },
+      params: {
+        freq_low: 400,
+        freq_hi: 2600,
+        rm_mod_freq: 30,
+        rm_mix: 0.35,
+        fudge: 6,
+      },
+      output: 0,
+    },
+  },
 } as const;
 
 /**
@@ -37,6 +56,9 @@ class Effects {
 
   setup(enabled: boolean): void {
     this.enabled = enabled;
+    // Bars change the volume and filter of the voices already on.
+    signal.onOwn(() => this.refresh());
+    signal.onPeer((id) => this.refresh(id));
     // A talker's lasting effect (`submix` bag) applies while no radio / call effect is on them.
     submixBag.onChange((id) => {
       if (this.enabled && !this.active.has(id)) this.restore(id);
@@ -66,10 +88,7 @@ class Effects {
     if (!this.enabled || state.mutedLocally.has(serverId)) return;
     if (on) {
       this.active.set(serverId, kind);
-      MumbleSetVolumeOverrideByServerId(serverId, this.volume(kind));
-      const submix = this.submixOf(kind === "radio" ? "radio" : "phone");
-      if (submix >= 0) MumbleSetSubmixForServerId(serverId, submix);
-      return;
+      return this.apply(serverId, kind);
     }
     // Someone still in our call (or heard through a loudspeaker) keeps the phone voice.
     if (kind === "radio" && state.call.has(serverId))
@@ -89,6 +108,37 @@ class Effects {
     }
     state.mutedLocally.add(serverId);
     if (this.enabled) MumbleSetVolumeOverrideByServerId(serverId, 0);
+  }
+
+  /** Applies the voices that are on again (all, or one talker's). */
+  private refresh(only?: number): void {
+    if (!this.enabled) return;
+    for (const [id, kind] of this.active)
+      if ((only === undefined || id === only) && !state.mutedLocally.has(id))
+        this.apply(id, kind);
+  }
+
+  /** Volume and filter of a talker by kind and signal: quieter below full bars, broken at 1, silent at 0. */
+  private apply(serverId: number, kind: EffectKind): void {
+    const bars =
+      kind === "speaker" ? FULL_BARS : signal.quality(serverId, kind);
+    const scale =
+      bars >= FULL_BARS
+        ? 1
+        : bars === 0
+          ? 0
+          : (state.settings.signalVolumes[bars - 1] ?? 1);
+    MumbleSetVolumeOverrideByServerId(serverId, this.volume(kind) * scale);
+    const submix =
+      bars === 1 && state.settings.signalWeakEffect
+        ? submixes.create(
+            DEFAULTS.weak.name,
+            DEFAULTS.weak.spec,
+            GetCurrentResourceName(),
+          )
+        : this.submixOf(kind === "radio" ? "radio" : "phone");
+    if (submix >= 0) MumbleSetSubmixForServerId(serverId, submix);
+    else this.restore(serverId);
   }
 
   private volume(kind: EffectKind): number {
