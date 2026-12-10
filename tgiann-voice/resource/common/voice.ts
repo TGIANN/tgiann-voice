@@ -11,7 +11,7 @@ export const EVENTS = {
   /** client -> server: a script range on the Mumble backend (metres or null). */
   setRange: "tgiann-voice:setRange",
   /** client -> server: listen to one more frequency (true) or leave it (false). */
-  radioListen: "tgiann-voice:radioListen",
+  radioChanges: "tgiann-voice:radioChanges",
   /** client -> server: talk on this joined frequency. */
   radioActive: "tgiann-voice:radioActive",
   /** client -> server: phone loudspeaker on / off. */
@@ -33,6 +33,9 @@ export const EVENTS = {
   /** client -> server: pick this item jammer up. */
   jammerPickup: "tgiann-voice:jammerPickup",
 } as const;
+
+/** Frequency joins and leaves go in one request: at most this many changes, at most one request per this many ms. */
+export const RADIO_CHANGES = { max: 8, everyMs: 1000 } as const;
 
 /** Local events other resources listen to: server `(source, kind, bars)`, client `(kind, bars)`. */
 export const SIGNAL_CHANGED = "tgiann-voice:signalChanged";

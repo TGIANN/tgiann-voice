@@ -74,11 +74,10 @@ class Phone {
     );
   }
 
-  /** Joins a call; 0 hangs up. The server refuses joins no phone script allowed. */
+  /** Asks to join a call (0 hangs up); the server answers with the call the player is in. */
   setChannel(channel: number): void {
     if (!state.settings.phone) return;
     emitNet(PMA.setPlayerCall, channel);
-    state.callChannel = channel;
   }
 
   /** The loudspeaker of this player's phone (only during a call). */
@@ -97,9 +96,9 @@ class Phone {
 
   private remove(id: number): void {
     if (id === cache.serverId) {
+      // only the members: the call this player is in comes from its own request or the server (a switch leaves one)
       const others = [...state.call.keys()].filter((m) => m !== id);
       state.call.clear();
-      state.callChannel = 0;
       for (const member of others) {
         effects.toggle(member, false, "phone");
         signal.forget(member, "phone");

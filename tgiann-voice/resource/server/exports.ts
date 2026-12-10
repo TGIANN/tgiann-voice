@@ -59,7 +59,7 @@ export function registerServerExports(s: Services): void {
   });
   both("setPlayerCall", (source: unknown, channel: unknown) => {
     const src = toSource(source);
-    if (src) s.groups.setCall(src, channelArg(channel, "callChannel"), true);
+    if (src) s.groups.setCall(src, channelArg(channel, "callChannel"));
   });
   const members = (channel: unknown) => {
     const id = toChannel(channel);

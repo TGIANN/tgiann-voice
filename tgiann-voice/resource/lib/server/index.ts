@@ -5,6 +5,7 @@ export * from "../fivem";
 export { GlobalGroup, GlobalKey, PlayerState } from "./state";
 export { Cooldowns, PlayerMap } from "./players";
 export { onClientEvent } from "./netEvent";
+export { SharedRate } from "./gate";
 export { bridge, type PlayerInfo } from "./bridge";
 
 const log = createLogger(GetCurrentResourceName());

@@ -24,7 +24,10 @@ export class SourceLock {
   }
 }
 
-/** Per-player burst limit: at most `count` actions inside any `windowMs`. Call `release(source)` from playerDropped. */
+/**
+ * Per-player burst limit: at most `count` actions inside any `windowMs` (an action may cost more than one).
+ * Call `release(source)` from playerDropped.
+ */
 export class RateLimit {
   private readonly hits = new Map<number, number[]>();
 
@@ -33,16 +36,16 @@ export class RateLimit {
     private readonly windowMs: number,
   ) {}
 
-  take(source: number): boolean {
+  take(source: number, cost = 1): boolean {
     const now = GetGameTimer();
     const recent = (this.hits.get(source) ?? []).filter(
       (at) => now - at < this.windowMs,
     );
-    if (recent.length >= this.count) {
+    if (recent.length + cost > this.count) {
       this.hits.set(source, recent);
       return false;
     }
-    recent.push(now);
+    for (let i = 0; i < cost; i++) recent.push(now);
     this.hits.set(source, recent);
     return true;
   }

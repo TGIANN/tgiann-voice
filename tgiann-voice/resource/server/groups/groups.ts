@@ -158,11 +158,11 @@ export class Groups {
     }
   }
 
-  /** Puts the player in a call; 0 hangs up. */
-  setCall(source: number, channel: number, fromScript: boolean): void {
+  /** Puts the player in a call (0 hangs up) and tells their client, which keeps no call of its own until then. */
+  setCall(source: number, channel: number): void {
     const player = this.players.get(source);
     if (!player || !content.settings.phone) return;
-    if (fromScript) emitNet(PMA.clSetPlayerCall, source, channel);
+    emitNet(PMA.clSetPlayerCall, source, channel);
     if (player.call === channel) return;
     const old = player.call;
     if (old !== 0) this.calls.leave(source, old);
@@ -172,9 +172,9 @@ export class Groups {
     for (const listener of this.callListeners) listener(source, old);
   }
 
-  /** A call request the server refused: the client forgets it. */
+  /** A call request the server refused: the client is told the call it is still in. */
   refuseCall(source: number): void {
-    emitNet(PMA.removePlayerFromCall, source, source);
+    emitNet(PMA.clSetPlayerCall, source, this.players.get(source)?.call ?? 0);
   }
 
   onCallChange(listener: (source: number, old: number) => void): void {

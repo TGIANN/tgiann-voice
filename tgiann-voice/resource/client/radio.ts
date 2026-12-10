@@ -1,5 +1,5 @@
 import { cache, Keybind, notify, onServerEvent, TickLoop } from "lib/client";
-import { EVENTS, Locale, PMA } from "common";
+import { EVENTS, Locale, PMA, RADIO_CHANGES } from "common";
 import { radioAnim } from "./anim";
 import { effects, micClick } from "./effects";
 import { isChannelId, isServerId, parseMembers } from "./members";
@@ -12,6 +12,13 @@ const PUSH_TO_TALK = 249;
 
 /** The radio: membership of every joined frequency from the server, push-to-talk on the active one, clicks, animation. */
 class Radio {
+  /** Joins (true) and leaves (false) not sent yet, the last ask per frequency wins; sent as one request. */
+  private readonly changes = new Map<number, boolean>();
+  /** The frequency to talk on once the changes are applied (0 keeps the current one). */
+  private changeActive = 0;
+  private sendQueued = false;
+  private nextSend = 0;
+
   private readonly holdTalk = new TickLoop(() => {
     SetControlNormal(0, PUSH_TO_TALK, 1);
     SetControlNormal(1, PUSH_TO_TALK, 1);
@@ -94,9 +101,50 @@ class Radio {
     if (state.settings.radio) emitNet(PMA.setPlayerRadio, channel);
   }
 
-  /** Hear one more frequency (the settings limit how many) and with `active` talk on it, or leave one. */
+  /**
+   * Hear one more frequency (the settings limit how many) and with `active` talk on it, or leave one. Asks made in the
+   * same tick go to the server as one request, at most one per `RADIO_CHANGES.everyMs`, so a burst is never dropped.
+   */
   listen(channel: number, on: boolean, active = false): void {
-    if (state.settings.radio) emitNet(EVENTS.radioListen, channel, on, active);
+    if (!state.settings.radio) return;
+    this.changes.delete(channel);
+    this.changes.set(channel, on);
+    if (on && active) this.changeActive = channel;
+    else if (!on && this.changeActive === channel) this.changeActive = 0;
+    if (this.sendQueued) return;
+    this.sendQueued = true;
+    setTimeout(
+      () => this.sendChanges(),
+      Math.max(0, this.nextSend - GetGameTimer()),
+    );
+  }
+
+  /** Drops a join of this frequency that is not sent yet. */
+  cancel(channel: number): void {
+    if (this.changes.get(channel) !== true) return;
+    this.changes.delete(channel);
+    if (this.changeActive === channel) this.changeActive = 0;
+  }
+
+  private sendChanges(): void {
+    this.sendQueued = false;
+    const changes: [number, boolean][] = [];
+    for (const [channel, on] of this.changes) {
+      if (changes.length === RADIO_CHANGES.max) break;
+      this.changes.delete(channel);
+      // sent even when it looks done here: an earlier change of it may still be on the way (the server skips no-ops)
+      changes.push([channel, on]);
+    }
+    const active = this.changes.size > 0 ? 0 : this.changeActive;
+    if (this.changes.size === 0) this.changeActive = 0;
+    if (changes.length > 0 || (active !== 0 && active !== state.radioChannel)) {
+      this.nextSend = GetGameTimer() + RADIO_CHANGES.everyMs;
+      emitNet(EVENTS.radioChanges, changes, active);
+    }
+    if (this.changes.size > 0) {
+      this.sendQueued = true;
+      setTimeout(() => this.sendChanges(), RADIO_CHANGES.everyMs);
+    }
   }
 
   /** Talk on another joined frequency. */

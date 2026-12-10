@@ -1,9 +1,9 @@
-import { onClientEvent } from "lib/server";
+import { onClientEvent, SharedRate } from "lib/server";
 import { asArgs, createLogger } from "lib/shared";
 import { ResourceName } from "common";
 import { isChannel } from "common/channel";
 import { RANGE_MAX, RANGE_MIN } from "common/proximity";
-import { EVENTS, PMA } from "common/voice";
+import { EVENTS, PMA, RADIO_CHANGES } from "common/voice";
 import { checks } from "./checks";
 import { lacksRadio, noteRadioJoin } from "./radioItem";
 import { router } from "./routing/backend";
@@ -24,6 +24,60 @@ const toChannelArg = ([v]: readonly unknown[]) =>
 const toBool = ([v]: readonly unknown[]) =>
   asArgs(typeof v === "boolean" ? v : null);
 const perSecond = (count: number) => ({ count, windowMs: 1000 });
+/**
+ * Every request that changes a player's frequencies or call shares this budget, charged per change: each change
+ * reaches every member. Room for the client's paced batches (`RADIO_CHANGES`) arriving bunched up.
+ */
+export const membership = new SharedRate(
+  "frequency and call changes",
+  3 * RADIO_CHANGES.max,
+  2 * RADIO_CHANGES.everyMs,
+);
+const oneChange = { rate: membership };
+
+/** Leaves, then joins (the radio item rule), then the frequency to talk on (0 keeps the current one). */
+export function changeRadios(
+  source: number,
+  changes: readonly (readonly [number, boolean])[],
+  active: number,
+): void {
+  for (const [channel, on] of changes)
+    if (!on) groups.listen(source, channel, false);
+  if (changes.some(([, on]) => on) && !lacksRadio(source))
+    for (const [channel, on] of changes)
+      if (on && groups.listen(source, channel, true))
+        noteRadioJoin(source, channel);
+  if (active !== 0 && players.get(source)?.radio !== active)
+    groups.setActive(source, active);
+}
+
+/** A call asked for by the client: joining needs a phone script's check (or the settings' switch), hanging up is always allowed. */
+export function requestCall(source: number, channel: number): void {
+  if (channel === 0 || checks.canClientJoinCall(source, channel))
+    return groups.setCall(source, channel);
+  log.warn(
+    `player ${source} asked to join call ${channel}: refused (a phone script's addCallCheck or the clientCalls setting allows it)`,
+  );
+  groups.refuseCall(source);
+}
+
+const toChanges = ([list, active]: readonly unknown[]) => {
+  if (!Array.isArray(list) || list.length > RADIO_CHANGES.max) return null;
+  if (!isChannel(active)) return null;
+  const changes: (readonly [number, boolean])[] = [];
+  const seen = new Set<number>();
+  for (const change of list as unknown[]) {
+    if (!Array.isArray(change)) return null;
+    const [channel, on] = change as unknown[];
+    if (!isChannel(channel) || channel === 0 || typeof on !== "boolean")
+      return null;
+    // one change per frequency (the client sends its last ask only)
+    if (seen.has(channel)) return null;
+    seen.add(channel);
+    changes.push([channel, on]);
+  }
+  return [changes, active] as const;
+};
 
 onClientEvent(
   EVENTS.setMode,
@@ -42,7 +96,7 @@ onClientEvent(
 );
 onClientEvent(
   PMA.setPlayerRadio,
-  { args: toChannelArg, rate: perSecond(2) },
+  { args: toChannelArg, rate: perSecond(2), share: oneChange },
   (source, channel) => {
     if (channel === 0) return groups.setRadio(source, 0);
     if (lacksRadio(source)) return groups.refuseRadio(source);
@@ -51,22 +105,16 @@ onClientEvent(
   },
 );
 onClientEvent(
-  EVENTS.radioListen,
+  EVENTS.radioChanges,
   {
-    args: ([ch, on, active]) =>
-      isChannel(ch) && typeof on === "boolean"
-        ? [ch, on, active === true]
-        : null,
+    args: toChanges,
     rate: perSecond(2),
+    share: {
+      rate: membership,
+      cost: ([changes]) => Math.max(1, changes.length),
+    },
   },
-  (source, channel, on, active) => {
-    if (!on) return groups.listen(source, channel, false);
-    if (lacksRadio(source)) return false;
-    const joined = groups.listen(source, channel, true);
-    if (joined) noteRadioJoin(source, channel);
-    if (joined && active) groups.setActive(source, channel);
-    return joined;
-  },
+  changeRadios,
 );
 onClientEvent(
   EVENTS.radioActive,
@@ -82,16 +130,10 @@ onClientEvent(
     groups.setRadioTalking(source, talking);
   },
 );
-// Joining a call from the client needs a phone script's check (or the settings' switch); hanging up is always allowed.
 onClientEvent(
   PMA.setPlayerCall,
-  { args: toChannelArg, rate: perSecond(2) },
-  (source, channel) => {
-    if (channel === 0 || checks.canClientJoinCall(source, channel))
-      return groups.setCall(source, channel, false);
-    log.warn(`player ${source} asked to join call ${channel}: refused`);
-    groups.refuseCall(source);
-  },
+  { args: toChannelArg, rate: perSecond(2), share: oneChange },
+  (source, channel) => requestCall(source, channel),
 );
 onClientEvent(
   EVENTS.setSpeaker,

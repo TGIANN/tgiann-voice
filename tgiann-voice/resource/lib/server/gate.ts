@@ -24,6 +24,8 @@ export interface ParsedInputOptions<
   A extends readonly unknown[],
 > extends ClientInputOptions {
   args: (raw: unknown[]) => A | null;
+  /** A budget several inputs share, charged after the arguments are checked: `cost` of them (default 1). */
+  share?: { rate: SharedRate; cost?: (args: A) => number };
 }
 
 /** One refusal line per player and input in this window; the refusals in between are counted into the next line. */
@@ -35,6 +37,27 @@ on("playerDropped", () => {
   const source = Number(globalThis.source);
   for (const gate of gates) gate.release(source);
 });
+
+/**
+ * One budget several inputs share: at most `count` units per player inside `windowMs` across all of them, each call
+ * charged by what it changes (each input keeps its own `rate` too). Create once at module level, give it as `share`.
+ */
+export class SharedRate {
+  private readonly limit: RateLimit;
+
+  constructor(
+    readonly reason: string,
+    count: number,
+    windowMs: number,
+  ) {
+    this.limit = new RateLimit(count, windowMs);
+    gates.add(this.limit);
+  }
+
+  take(source: number, cost: number): boolean {
+    return this.limit.take(source, cost);
+  }
+}
 
 /**
  * The checks every client input passes, in this order: a real player sent it (not the resource itself), rate,
@@ -54,6 +77,7 @@ export class ClientGate<A extends readonly unknown[]> {
     private readonly name: string,
     private readonly options: ClientInputOptions & {
       args?: (raw: unknown[]) => A | null;
+      share?: { rate: SharedRate; cost?: (args: A) => number };
     },
     defaultRate: number,
   ) {
@@ -81,11 +105,18 @@ export class ClientGate<A extends readonly unknown[]> {
     }
     if (!this.options.args) return [] as unknown as A;
     const args = this.options.args(raw);
-    if (args === null)
+    if (args === null) {
       this.refuse(
         source,
         () => `invalid arguments ${logSafe(previewJson(raw, 200), 200)}`,
       );
+      return null;
+    }
+    const share = this.options.share;
+    if (share && !share.rate.take(source, share.cost?.(args) ?? 1)) {
+      this.refuse(source, share.rate.reason);
+      return null;
+    }
     return args;
   }
 
@@ -95,9 +126,13 @@ export class ClientGate<A extends readonly unknown[]> {
     busy: B,
     task: () => Promise<T> | T,
   ): Promise<T | B> {
-    return this.lock
-      ? this.lock.run(source, busy, async () => task())
-      : Promise.resolve(task());
+    if (this.lock) return this.lock.run(source, busy, async () => task());
+    // a handler that throws before its first await rejects like an async one, so its caller's catch logs it
+    try {
+      return Promise.resolve(task());
+    } catch (error) {
+      return Promise.reject(error);
+    }
   }
 
   release(source: number): void {

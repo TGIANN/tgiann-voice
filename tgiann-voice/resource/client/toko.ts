@@ -1,6 +1,8 @@
 import { cache, fromServer, onServerEvent, provideExport } from "lib/client";
+import { EVENTS } from "common";
 import { toChannel } from "common/channel";
-import { TOKO } from "common/toko";
+import { CUSTOM_MODE } from "common/proximity";
+import { isTokoKey, TOKO, tokoValue } from "common/toko";
 import { radioAnim } from "./anim";
 import { isServerId } from "./members";
 import { phone } from "./phone";
@@ -9,22 +11,42 @@ import { proximityBag, state } from "./state";
 
 /**
  * TokoVoip's client contract (`exports.tokovoip_script` / `tokovoip` / `toko-voip` and its events), on top of the
- * frequencies and calls of tgiann-voice. TokoVoip has one list of channels: a channel up to `radioClickMaxChannel`
- * (100) or joined with `radio = true` is a radio frequency (every joined one is heard, the last joined is talked on),
- * any other is a call. Player data: the built-in keys are read from tgiann-voice, other keys are kept here or, when
- * shared, in the player's state bag (`toko:<key>`, written by the server).
+ * frequencies and calls of tgiann-voice. TokoVoip has one list of channels: a channel up to 100 or joined with
+ * `radio = true` is a radio frequency (every joined one is heard, the last joined is talked on), any other is a call.
+ * Player data: the built-in keys are read from tgiann-voice, other keys are kept here or, when shared, in the
+ * player's state bag (`toko:<key>`, written by the server).
  */
 
-let radioMax = 100;
-/** Not shared player data, by `serverId|key`. */
+/**
+ * Player data kept on this client, by `serverId|key`: data not shared, and this client's own shared writes until the
+ * server's copy arrives (a refused write stays here).
+ */
 const local = new Map<string, unknown>();
+/** State bag handlers that drop a kept own shared write once the bag's value changes, by `serverId|key`. */
+const watched = new Map<string, number>();
+
+function keepUntilShared(serverId: number, key: string, value: unknown): void {
+  const entry = `${serverId}|${key}`;
+  local.set(entry, value);
+  if (watched.has(entry)) return;
+  const cookie = AddStateBagChangeHandler(
+    TOKO.bag + key,
+    `player:${serverId}`,
+    () => {
+      local.delete(entry);
+      RemoveStateBagChangeHandler(cookie);
+      watched.delete(entry);
+    },
+  );
+  watched.set(entry, cookie);
+}
 
 function toko(name: string, fn: (...args: never[]) => unknown): void {
   for (const resource of TOKO.resources) provideExport(resource, name, fn);
 }
 
 const isRadio = (channel: number, asRadio: unknown) =>
-  asRadio === true || channel <= radioMax;
+  asRadio === true || asRadio === 1 || channel <= TOKO.radioMax;
 
 function addPlayerToRadio(channel: unknown, asRadio?: unknown): void {
   const id = toChannel(channel);
@@ -36,8 +58,11 @@ function addPlayerToRadio(channel: unknown, asRadio?: unknown): void {
 function removePlayerFromRadio(channel: unknown): void {
   const id = toChannel(channel);
   if (id === null || id === 0) return;
-  if (id === state.callChannel) phone.setChannel(0);
-  else radio.listen(id, false);
+  // a frequency (heard, or a join not sent yet) is left here; anything else goes to the server, which hangs up the
+  // call only when it is that number (a call join still on the way is applied before it)
+  if (state.radios.has(id)) return radio.listen(id, false);
+  radio.cancel(id);
+  emitNet("TokoVoip:removePlayerFromRadio", id);
 }
 
 const isPlayerInChannel = (channel: unknown): boolean => {
@@ -54,10 +79,24 @@ function setRadioVolume(db: unknown): void {
   state.savePrefs();
 }
 
-/** TokoVoip's proximity mode: 1 normal, 2 whisper, 3 shout. */
+/** TokoVoip's proximity mode: 1 normal (the default range), 2 whisper (a shorter one), 3 shout (a longer one). */
 function modeOf(serverId: number): number {
-  const mode = proximityBag.get(serverId)?.mode.toLowerCase() ?? "";
-  return mode.includes("whisper") ? 2 : mode.includes("shout") ? 3 : 1;
+  const proximity = proximityBag.get(serverId);
+  if (!proximity || proximity.mode === CUSTOM_MODE) return 1;
+  const normal = state.settings.defaultMode;
+  return proximity.index < normal ? 2 : proximity.index > normal ? 3 : 1;
+}
+
+/** Sets the own range from a TokoVoip mode: the default range, the one below it or the one above it. */
+function setMode(mode: unknown): void {
+  const normal = state.settings.defaultMode;
+  const index =
+    mode === 2
+      ? Math.max(1, normal - 1)
+      : mode === 3
+        ? Math.min(state.settings.modes.length, normal + 1)
+        : normal;
+  emitNet(EVENTS.setMode, index);
 }
 
 function radioTalking(serverId: number): boolean {
@@ -87,8 +126,12 @@ function getPlayerData(serverId: unknown, key: unknown): unknown {
       // TokoVoip's "connected and in the right channel": there is no TeamSpeak plugin to wait for
       return 3;
     default: {
-      const own = local.get(`${serverId}|${key}`);
-      return own !== undefined ? own : Player(serverId).state[TOKO.bag + key];
+      const entry = `${serverId}|${key}`;
+      if (local.has(entry)) return local.get(entry) ?? undefined;
+      // the server writes `[value]` (false once removed); a player may write anything to their own bag, so the same
+      // limits apply when read
+      const stored: unknown = Player(serverId).state[TOKO.bag + key];
+      return Array.isArray(stored) ? tokoValue(stored[0])?.value : undefined;
     }
   }
 }
@@ -101,28 +144,27 @@ function setPlayerData(
 ): void {
   if (!isServerId(serverId) || typeof key !== "string") return;
   const own = serverId === cache.serverId;
-  // the talked-on channel is the one built-in key scripts set
+  // the built-in keys scripts set: the talked-on channel and the range mode
   if (own && key === "radio:channel") {
     const channel = toChannel(data);
     if (channel !== null && state.radios.has(channel)) radio.setActive(channel);
     return;
   }
-  // the server's answer for data it keeps on this client only
-  if (shared === true && own && fromServer()) shared = false;
+  if (own && key === "voip:mode") return setMode(data);
+  // the same limits as the server's, so a refused write is never sent
+  const value = isTokoKey(key) ? tokoValue(data) : null;
+  if (!value) return;
   if (shared === true && own) {
-    local.delete(`${serverId}|${key}`);
-    emitNet(TOKO.setData, serverId, key, data, true);
-    return;
+    emitNet(TOKO.setData, serverId, key, value.value, true);
+    return keepUntilShared(serverId, key, value.value);
   }
-  if (data === undefined || data === null) local.delete(`${serverId}|${key}`);
-  else local.set(`${serverId}|${key}`, data);
+  if (value.json === "null") local.delete(`${serverId}|${key}`);
+  else local.set(`${serverId}|${key}`, value.value);
 }
 
 function setTokoProperty(key: unknown, value: unknown): void {
   if (key === "radioEnabled") state.radioEnabled = value === true;
   else if (key === "radioAnim") radioAnim.setDisabled(value !== true);
-  else if (key === "radioClickMaxChannel" && typeof value === "number")
-    radioMax = value;
 }
 
 toko("addPlayerToRadio", addPlayerToRadio);

@@ -35,7 +35,7 @@ function join(source: number): void {
   if (mode !== undefined) players.setMode(source, mode);
   // A public frequency comes back now; a locked one may need the player's jobs, which the bridge reports later.
   if (radio > 0 && !restoreRadio(source, radio)) pending.set(source, radio);
-  if (call > 0) groups.setCall(source, call, true);
+  if (call > 0) groups.setCall(source, call);
 }
 
 for (const id of getPlayers()) join(Number(id));
