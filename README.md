@@ -105,6 +105,10 @@ The server measures every player's bars (0 to 4) for the radio and for calls fro
 
 The events `tgiann-voice:signalChanged` tell other resources about a change: on the server `(source, kind, bars)`, on the client `(kind, bars)`.
 
+Towers, jammers and settings a script gives belong to the running copy of TGIANN Voice: give them again in `onServerResourceStart` when `tgiann-voice` starts. Jammers placed from the item stay across a restart.
+
+The `jammer` item (placed in front of the player, picked up with E) has to exist in your inventory, the same way as the `radio` item: name `jammer`, usable, about 1.5 kg.
+
 The features turn on and off through `setConfig`, for example `exports['tgiann-voice']:setConfig({ settings = { signalPhone = true, jammer = false } })`.
 
 On FiveM for GTA V Enhanced the server cuts the audio of a player without signal; the weak signal volume and filter need the client's Mumble natives, so they work on Legacy (and on Enhanced only with `sv_mumble`).
