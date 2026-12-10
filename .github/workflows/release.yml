@@ -79,7 +79,7 @@ jobs:
           # The built resource (no sources, no package.json: FXServer would run a yarn install for it).
           root="pack/[$name]/$name"
           rm -rf pack ./*.zip && mkdir -p "$root"
-          cp -r "$name/dist" "$name/bridge" "$name/client" "$name/data" "$name/locales" "$name/fxmanifest.lua" "$root/"
+          cp -r "$name/dist" "$name/bridge" "$name/data" "$name/locales" "$name/fxmanifest.lua" "$root/"
           (cd pack && zip -qr "../$name.zip" "[$name]")
 
           gh release create "$TAG" "$name.zip" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
