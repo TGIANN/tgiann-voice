@@ -1,6 +1,7 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
+    "lib": ["ES2024"],
     "types": ["node", "@citizenfx/server"],
     "paths": {
       "common": ["../common"],

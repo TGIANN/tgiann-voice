@@ -5,7 +5,7 @@ license 'GPL-3.0-only'
 description 'Proximity voice, radio and phone calls on FiveM Legacy (Mumble) and FiveM Enhanced (server voice channels), stands in for pma-voice'
 repository 'https://github.com/TGIANN/tgiann-voice'
 fx_version 'cerulean'
-game 'gta5'
+games { 'gta5', 'gta5enhanced' }
 node_version '22'
 
 dependencies {
@@ -34,7 +34,6 @@ files {
 
 escrow_ignore {
 	'bridge/**/*.lua',
-	'client/module/*.lua',
 }
 
 provide 'pma-voice'

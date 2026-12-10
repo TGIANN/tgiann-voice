@@ -38,7 +38,7 @@ export interface Settings {
   phone: boolean;
   phoneVolume: number;
   phoneSubmix: boolean;
-  /** Clients may join calls themselves (phones that join from the client, e.g. lb-phone). */
+  /** Clients may join calls themselves (phones that join from the client). */
   clientCalls: boolean;
   speaker: boolean;
   speakerRadius: number;

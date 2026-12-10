@@ -1,1 +1,0 @@
--- Not loaded: a phone script checks that this file exists in its voice resource. tgiann-voice handles its events itself.

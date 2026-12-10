@@ -109,11 +109,6 @@ class VoiceState {
   /** Cycling the range is turned off by a script. */
   cycleBlocked = false;
   readonly mutedLocally = new Set<number>();
-  /** A radio script that routes its own audio: its push-to-talk state and members. */
-  externalRadioPressed = false;
-  readonly externalRadio = new Set<number>();
-  /** A phone script that routes calls itself: the players its call audio must reach. */
-  readonly externalCall = new Set<number>();
   private readonly listeners: Array<() => void> = [];
 
   constructor() {

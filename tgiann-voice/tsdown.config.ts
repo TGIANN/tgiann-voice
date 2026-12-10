@@ -26,6 +26,8 @@ export default defineConfig([
     entry: { server: "./resource/server/index.ts" },
     tsconfig: "./resource/server/tsconfig.json",
     platform: "node",
+    // The manifest asks for Node 22 (Enhanced runs a newer one)
+    target: "node22",
     format: "cjs",
     // Names and lines stay, so FXServer's error lines stay readable without a map.
     minify: {

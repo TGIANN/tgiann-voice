@@ -2,43 +2,23 @@ import { bridge, every, PlayerMap } from "lib/server";
 import { Locale } from "common";
 import { EVENTS } from "common/voice";
 import { content } from "./content";
+import { takeovers } from "./takeover";
 import { groups, players } from "./state";
 
 /**
- * The `radio` item: using it opens the frequency dialog on the client,
- * which asks through the usual radio request (the server checks access as for any script). Not registered when
- * another radio script that owns the item is installed (it may start after tgiann-voice), and the item rule is off while
- * one runs.
+ * The `radio` item: using it opens the frequency dialog on the client, which asks through the usual radio request (the
+ * server checks access as for any script). tgiann-voice owns the item while the `radio` and `radioItem` settings are
+ * on and no script took it over (`useOwnRadioItem`); only then is it registered (a radio script that takes it over
+ * registers its own after tgiann-voice, so its handler wins), and the item rule applies.
  */
-const OTHER_RADIOS = [
-  "qb-radio",
-  "ps-radio",
-  "tgiann-radio",
-  "tgiann-radio-v2",
-];
-const running = (name: string) => {
-  const state = GetResourceState(name);
-  return state === "started" || state === "starting";
-};
-
-/** tgiann-voice owns the radio item: no other radio script is installed (checked once: the usable item is registered once). */
-const owned = !OTHER_RADIOS.some(
-  (name) => GetResourceState(name) !== "missing",
-);
-
-/**
- * With the `radioItem` setting on, a player's own radio requests need a `radio` in their inventory (checked on the
- * server; script joins through the exports are not asked).
- */
-export function lacksRadio(source: number): boolean {
+function owned(): boolean {
   const { radio, radioItem } = content.settings;
-  return (
-    owned &&
-    radio &&
-    radioItem &&
-    !OTHER_RADIOS.some(running) &&
-    !bridge.hasItem(source, "radio")
-  );
+  return radio && radioItem && !takeovers.taken("radioItem");
+}
+
+/** A player's own radio requests need a `radio` in their inventory while tgiann-voice owns the item (checked on the server; script joins through the exports are not asked). */
+export function lacksRadio(source: number): boolean {
+  return owned() && !bridge.hasItem(source, "radio");
 }
 
 /**
@@ -63,9 +43,8 @@ let round: number[] = [];
 const sweep = every(
   1_000,
   () => {
-    const { radio, radioItem } = content.settings;
-    // The rule is off (settings, or another radio script now runs): nobody to watch.
-    if (!radio || !radioItem || OTHER_RADIOS.some(running)) tuned.clear();
+    // The rule is off (settings, or a script took the item over): nobody to watch.
+    if (!owned()) tuned.clear();
     if (round.length === 0) round = Array.from(tuned.keys());
     // a tenth each second: everyone within 10 s, no spike on a full server
     const batch = Math.ceil(tuned.size / 10);
@@ -109,14 +88,32 @@ groups.onRadioLeft((source) => {
  * are on `channel`: a refused join leaves no watch behind (it could later kick a script join).
  */
 export function noteRadioJoin(source: number, channel: number): void {
-  if (!owned || !content.settings.radioItem) return;
+  if (!owned()) return;
   if (!players.get(source)?.radios.has(channel)) return;
   tuned.set(source, true);
   refresh();
 }
 
-if (owned)
+let registered = false;
+
+/** Registered while tgiann-voice owns the item; a framework keeps an old registration, so its use is checked again. */
+function updateRegistration(): void {
+  const own = owned();
+  if (own === registered) return;
+  registered = own;
+  if (!own) {
+    // nothing to watch while the rule is off (the sweep may not be running to clear them)
+    tuned.clear();
+    refresh();
+    return bridge.unregisterUsableItem("radio");
+  }
   bridge.registerUsableItem("radio", (source) => {
-    const { radio, radioItem } = content.settings;
-    if (radio && radioItem) emitNet(EVENTS.openRadio, source);
+    if (owned()) emitNet(EVENTS.openRadio, source);
   });
+}
+
+updateRegistration();
+content.onSettings(updateRegistration);
+takeovers.onChange((kind) => {
+  if (kind === "radioItem") updateRegistration();
+});

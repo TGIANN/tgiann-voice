@@ -1,7 +1,9 @@
 import { provideExport, registerExport } from "lib/client";
+import { isRecord } from "lib/shared";
 import { toChannel } from "common/channel";
 import { radioAnim } from "./anim";
 import { effects } from "./effects";
+import { isServerId } from "./members";
 import { mumble } from "./mumble";
 import { phone } from "./phone";
 import { proximity } from "./proximity";
@@ -16,6 +18,27 @@ type Handler = (...args: any[]) => unknown;
 function both(name: string, fn: Handler): void {
   registerExport(name, fn);
   provideExport("pma-voice", name, fn);
+}
+
+/** More than any server has players: a bigger set is a script's mistake. */
+const MAX_TARGETS = 2048;
+const MAX_SERVER_ID = 65535;
+
+/**
+ * Server ids as a list or as the keys of a `{ [serverId] = true }` table; nil is none. A Lua table whose keys are
+ * exactly 1..n arrives as an array of its values, so `true` at index i is server id i + 1.
+ */
+function serverIds(value: unknown): Set<number> {
+  const ids = new Set<number>();
+  const add = (v: unknown) => {
+    if (ids.size >= MAX_TARGETS) return;
+    const id = typeof v === "string" && /^\d+$/.test(v) ? Number(v) : v;
+    if (isServerId(id) && id <= MAX_SERVER_ID) ids.add(id);
+  };
+  if (Array.isArray(value))
+    value.forEach((v, index) => add(v === true ? index + 1 : v));
+  else if (isRecord(value)) Object.keys(value).forEach(add);
+  return ids;
 }
 
 const channelArg = (value: unknown): number => {
@@ -118,6 +141,10 @@ export function registerClientExports(): void {
   registerExport("getCallSpeaker", () => phone.speaker());
 
   registerExport("cycleProximity", () => proximity.cycle());
+  // A script that routes its own audio on Mumble (a radio, a phone) names who must hear this player.
+  registerExport("setVoiceTargets", (players: unknown) =>
+    mumble.setScriptTargets(serverIds(players)),
+  );
   registerExport("getBackend", () => backendKey.get() ?? null);
   registerExport("isRadioTalking", () => state.radioPressed);
   registerSubmixExports(both);

@@ -55,8 +55,8 @@ class Effects {
       kind === "radio"
         ? state.settings.radioSubmix
         : state.settings.phoneSubmix;
-    const takenBy = takeoverKey.get()?.[kind] ?? null;
-    if (!on || takenBy) return -1;
+    const taken = (takeoverKey.get()?.[kind].length ?? 0) > 0;
+    if (!on || taken) return -1;
     const def = DEFAULTS[kind];
     return submixes.create(def.name, def.spec, GetCurrentResourceName());
   }

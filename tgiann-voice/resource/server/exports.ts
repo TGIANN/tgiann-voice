@@ -1,4 +1,5 @@
 import {
+  caller,
   PlayerState,
   provideExport,
   registerExport,
@@ -6,6 +7,7 @@ import {
 } from "lib/server";
 import { toChannel } from "common/channel";
 import { RANGE_MAX, RANGE_MIN, type Proximity } from "common/proximity";
+import { ResourceName } from "common";
 import { KEYS } from "common/voice";
 import { checks } from "./checks";
 import type { Groups } from "./groups/groups";
@@ -15,6 +17,8 @@ import type { Router } from "./routing/router";
 import { router } from "./routing/backend";
 import type { Speakers } from "./speaker";
 import { groups, mutes, players, speakers } from "./state";
+import { takeovers } from "./takeover";
+import type { TakeoverKind } from "common/takeover";
 
 // oxlint-disable-next-line typescript/no-explicit-any -- export arguments come from any resource; each is parsed below
 type Handler = (...args: any[]) => unknown;
@@ -156,6 +160,23 @@ export function registerServerExports(s: Services): void {
     const src = toSource(source);
     return src !== null && s.speakers.isOn(src);
   });
+
+  // A script that brings its own radio / phone effect, or owns the `radio` item; `false` gives it back, and it goes
+  // back when that script stops.
+  const takeOver = (kind: TakeoverKind, on: unknown) => {
+    const owner = caller();
+    // tgiann-voice itself cannot be told apart from "no caller": it would hold the kind until its next start
+    if (owner === ResourceName)
+      throw new Error("call it from the script that takes it over");
+    if (on === false) takeovers.release(kind, owner);
+    else takeovers.take(kind, owner);
+  };
+  registerExport("useOwnEffect", (kind: unknown, on: unknown) => {
+    if (kind !== "radio" && kind !== "phone")
+      throw new Error('\'kind\' expected "radio" or "phone"');
+    takeOver(kind, on);
+  });
+  registerExport("useOwnRadioItem", (on: unknown) => takeOver("radioItem", on));
 
   // The `submix` bag: a lasting effect on a player's voice (a submix name registered on the clients).
   registerExport("setPlayerSubmix", (source: unknown, name: unknown) => {

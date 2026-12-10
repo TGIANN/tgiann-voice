@@ -1,47 +1,80 @@
 import { GlobalKey, isResourceStarted } from "lib/server";
 import { createLogger } from "lib/shared";
 import { KEYS, ResourceName } from "common";
-import { parseTakeover, type Takeover } from "common/takeover";
+import {
+  parseTakeover,
+  TAKEOVER_KINDS,
+  type Takeover,
+  type TakeoverKind,
+} from "common/takeover";
 
 const log = createLogger(ResourceName);
-const takeoverKey = new GlobalKey(KEYS.takeover, parseTakeover);
+const key = new GlobalKey(KEYS.takeover, parseTakeover);
+
+const MESSAGES: Record<TakeoverKind, string> = {
+  radio: "brings its own radio effect",
+  phone: "brings its own phone effect",
+  radioItem: "owns the radio item",
+};
 
 /**
- * Scripts known to bring their own effect. A phone script not listed here that applies its own call effect: turn the
- * phone effect off in the settings.
+ * Scripts that bring their own radio / phone effect or own the `radio` item (exports `useOwnEffect`,
+ * `useOwnRadioItem`). A kind is taken while any of its owners holds it; an owner goes when it gives the kind back or
+ * stops. Kept in GlobalState, so a restart of tgiann-voice keeps them (owners that no longer run are dropped at
+ * start). Clients read the effects from GlobalState and never create a submix that is taken over.
  */
-const RADIO = ["tgiann-radio-v2", "tgiann-radio"];
-const PHONE = ["tgiann-phone"];
-const WATCHED = new Set([...RADIO, ...PHONE]);
+class Takeovers {
+  private current: Takeover;
+  private readonly listeners: Array<(kind: TakeoverKind) => void> = [];
 
-const detect = (): Takeover => ({
-  radio: RADIO.find((name) => isResourceStarted(name)) ?? null,
-  phone: PHONE.find((name) => isResourceStarted(name)) ?? null,
-});
+  constructor() {
+    const kept = key.get();
+    const alive = (names: string[] | undefined) =>
+      (names ?? []).filter((name) => isResourceStarted(name));
+    this.current = {
+      radio: alive(kept?.radio),
+      phone: alive(kept?.phone),
+      radioItem: alive(kept?.radioItem),
+    };
+    key.set(this.current);
+    on("onResourceStop", (resource: string) => {
+      if (resource === ResourceName) return;
+      for (const kind of TAKEOVER_KINDS) this.release(kind, resource);
+    });
+  }
 
-/**
- * Which running scripts bring their own radio / phone effect: clients then leave tgiann-voice's effect off (and never
- * create its submix). Published in GlobalState, shown next to the effect switches, checked again on start / stop.
- */
-export function watchTakeover(): void {
-  // GlobalState outlives a restart of tgiann-voice: compare it only after the first publish.
-  let first = true;
-  const apply = () => {
-    const next = detect();
-    const old = takeoverKey.get();
-    if (!first && old?.radio === next.radio && old?.phone === next.phone)
-      return;
-    first = false;
-    takeoverKey.set(next);
-    if (next.radio) log.info(`${next.radio} brings its own radio effect`);
-    if (next.phone) log.info(`${next.phone} brings its own phone effect`);
-  };
-  apply();
-  const changed = (resource: string) => {
-    if (WATCHED.has(resource)) setTimeout(apply, 0);
-  };
-  on("onResourceStart", changed);
-  on("onResourceStop", changed);
+  /** Whether a script holds the kind. */
+  taken(kind: TakeoverKind): boolean {
+    return this.current[kind].length > 0;
+  }
+
+  /** `owner` takes the kind over (several may hold it at once). */
+  take(kind: TakeoverKind, owner: string): void {
+    if (this.current[kind].includes(owner)) return;
+    this.update(kind, [...this.current[kind], owner]);
+    log.info(`${owner} ${MESSAGES[kind]}`);
+  }
+
+  /** `owner` gives the kind back. */
+  release(kind: TakeoverKind, owner: string): void {
+    if (!this.current[kind].includes(owner)) return;
+    this.update(
+      kind,
+      this.current[kind].filter((name) => name !== owner),
+    );
+  }
+
+  onChange(listener: (kind: TakeoverKind) => void): void {
+    this.listeners.push(listener);
+  }
+
+  private update(kind: TakeoverKind, owners: string[]): void {
+    const wasTaken = this.taken(kind);
+    this.current = { ...this.current, [kind]: owners };
+    key.set(this.current);
+    if (wasTaken !== this.taken(kind))
+      for (const listener of this.listeners) listener(kind);
+  }
 }
 
-watchTakeover();
+export const takeovers = new Takeovers();

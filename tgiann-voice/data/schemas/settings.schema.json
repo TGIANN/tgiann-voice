@@ -79,7 +79,7 @@
       "type": "boolean"
     },
     "radioItem": {
-      "description": "Radio item: Using the radio item asks for a frequency (0 leaves); losing the last radio leaves the radio. Not registered while another radio script (qb-radio, tgiann-radio) runs at start.",
+      "description": "Radio item: Using the radio item asks for a frequency (0 leaves); losing the last radio leaves the radio. Switch it off when another radio script uses the radio item; a script that calls useOwnRadioItem turns it off by itself.",
       "type": "boolean"
     },
     "talkingFace": {
@@ -150,11 +150,11 @@
       "maximum": 100
     },
     "phoneSubmix": {
-      "description": "Phone sound effect: Filters call voices like a phone. Switch it off when your phone script brings its own call effect (lb-phone with CallEffects is not detected). Players free the effect's slot only by restarting the game. On FiveM Enhanced this needs setr sv_mumble true.",
+      "description": "Phone sound effect: Filters call voices like a phone. Switch it off when your phone script brings its own call effect; a script that calls useOwnEffect turns it off by itself. Players free the effect's slot only by restarting the game. On FiveM Enhanced this needs setr sv_mumble true.",
       "type": "boolean"
     },
     "clientCalls": {
-      "description": "Let players' games join calls: Off (safe): only server scripts put players into calls, or a phone script that checks each join. On: any player could join any call; needed by phones that join calls from the player's game, such as lb-phone.",
+      "description": "Let players' games join calls: Off (safe): only server scripts put players into calls, or a phone script that checks each join. On: any player could join any call; needed by phones that join calls from the player's game.",
       "type": "boolean"
     },
     "speaker": {

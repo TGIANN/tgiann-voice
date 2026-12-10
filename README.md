@@ -12,7 +12,7 @@ Free and open source (GPL-3.0). Works with ESX, QBCore, Qbox and Kora out of the
 - Usable `radio` item (frequency dialog) and `megaphone` item (longer range while held, prop in the hand).
 - Admin mute that survives a reconnect, script ranges, custom submixes.
 - The server owns all voice state: clients ask, the server checks and writes.
-- tgiann-phone, tgiann-radio and tgiann-radio-v2 bring their own effects: TGIANN Voice detects them and leaves theirs on.
+- Radio and phone scripts can bring their own effects, their own `radio` item and their own Mumble routing through a few exports.
 
 ## Installation
 
@@ -20,6 +20,7 @@ Free and open source (GPL-3.0). Works with ESX, QBCore, Qbox and Kora out of the
 2. Remove `pma-voice` (and any other voice resource) from the server.
 3. Add `ensure tgiann-voice` to `server.cfg`, before every resource that uses voice (phone, radio, HUD).
 4. OneSync must be on.
+5. A current server artifact: the recommended build or newer on FiveM (Legacy), any build on FiveM for GTA V Enhanced. Old artifacts are not supported.
 
 The release zip is built and ready, no build tools needed. The source builds with `bun install && bun run build` in `tgiann-voice/`.
 
@@ -60,6 +61,32 @@ add_ace group.admin command.voicedebug allow
 ### pma-voice compatibility
 
 TGIANN Voice provides `pma-voice` (and `mumble-voip`, `tokovoip`), answers pma-voice's client and server exports under both names, and sends and accepts pma-voice's events with the same payloads. Its own exports add several radio frequencies, script ranges, loudspeakers and submixes: see `resource/server/exports.ts` and `resource/client/exports.ts`.
+
+### Radio and phone scripts
+
+A radio or phone script with its own sound, item or routing tells TGIANN Voice so; each of these goes back when that script stops.
+
+Call them when your script starts and again whenever `tgiann-voice` starts (it may start after your script, and a restart of TGIANN Voice forgets the client side's voice targets):
+
+```lua
+local function useVoice()
+    if GetResourceState("tgiann-voice") ~= "started" then return end
+    exports["tgiann-voice"]:useOwnEffect("radio")
+    exports["tgiann-voice"]:useOwnRadioItem()
+end
+CreateThread(useVoice)
+AddEventHandler("onServerResourceStart", function(name)
+    if name == "tgiann-voice" then useVoice() end
+end)
+```
+
+Several scripts may hold the same kind; TGIANN Voice's own goes back when the last of them gives it back or stops. A script that gives the radio item back and takes it again later registers its own item again afterwards.
+
+| Export | Side | What it does |
+|---|---|---|
+| `useOwnEffect(kind, on)` | server | `kind` `"radio"` or `"phone"`: the script applies its own effect, TGIANN Voice's stays off. `on = false` gives it back. |
+| `useOwnRadioItem(on)` | server | The script owns the `radio` item: TGIANN Voice does not register it and its item rule is off. `on = false` gives it back. Call it before registering your item, so yours is the last registration. |
+| `setVoiceTargets(players)` | client | For a script that routes its own audio on Mumble: the players who must hear this player (a list of server ids or a `{ [serverId] = true }` table), kept in the voice target until the next call; `nil` or empty clears it. |
 
 ### Framework bridge
 

@@ -170,6 +170,11 @@ export const bridge = {
     if (usableRegistrar) registerWithBridge(item);
   },
 
+  /** Its use does nothing any more and a later bridge does not register it (the framework keeps what it has until it restarts). */
+  unregisterUsableItem(item: string): void {
+    usable.delete(item);
+  },
+
   /** False while the player is cuffed or down (the bridge's answer; without one: dead peds only). */
   handsFree(source: number): boolean {
     if (handsCheck) {

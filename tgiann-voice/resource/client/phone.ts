@@ -1,6 +1,6 @@
 import { cache, onServerEvent } from "lib/client";
 import { isRecord } from "lib/shared";
-import { EVENTS, EXTERNAL, PMA } from "common";
+import { EVENTS, PMA } from "common";
 import { effects } from "./effects";
 import { isChannelId, isServerId, parseMembers } from "./members";
 import { mumble } from "./mumble";
@@ -49,16 +49,6 @@ class Phone {
       { args: ([audio]) => [toAudio(audio)] },
       (audio) => this.setSpeakerAudio(audio),
     );
-    // A phone script that routes call audio itself: the players it names stay in the voice target.
-    on(EXTERNAL.callTargets, (targets: unknown) => {
-      state.externalCall.clear();
-      if (isRecord(targets))
-        for (const key of Object.keys(targets)) {
-          const id = Number(key);
-          if (isServerId(id)) state.externalCall.add(id);
-        }
-      this.retarget();
-    });
   }
 
   /** Joins a call; 0 hangs up. The server refuses joins no phone script allowed. */

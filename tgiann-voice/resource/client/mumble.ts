@@ -1,4 +1,4 @@
-import { ByResource, cache, every } from "lib/client";
+import { ByResource, cache, caller, every } from "lib/client";
 import { waitFor } from "lib/shared";
 import { log, proximityBag, state } from "./state";
 
@@ -30,6 +30,13 @@ class MumbleVoice {
     const dz = this.z - (pos[2] ?? 0);
     return dx * dx + dy * dy + dz * dz < this.range2;
   };
+  /**
+   * Players scripts that route their own audio on Mumble (a radio, a phone) must reach, one set per resource: kept in
+   * the voice target across the refresh, which would otherwise drop the targets they add; gone when the script stops.
+   */
+  private readonly scriptTargets = new ByResource<string, ReadonlySet<number>>({
+    onDrop: () => this.refreshPlayerTargets(),
+  });
   /** A script's proximity check, owned by its resource: its stop brings the default back. */
   private readonly checks = new ByResource<"check", ProximityCheck>();
 
@@ -96,11 +103,18 @@ class MumbleVoice {
     };
     for (const id of state.call.keys()) add(id);
     for (const id of state.speakerAudio.send) add(id);
-    for (const id of state.externalCall) add(id);
+    for (const ids of this.scriptTargets.values())
+      for (const id of ids) add(id);
     if (state.radioPressed)
       for (const id of state.activeMembers().keys()) add(id);
-    if (state.externalRadioPressed)
-      for (const id of state.externalRadio) add(id);
+  }
+
+  /** `setVoiceTargets`: the players the calling script's own audio must reach; empty or nil drops its set. */
+  setScriptTargets(ids: ReadonlySet<number>): void {
+    const owner = caller();
+    if (ids.size > 0) this.scriptTargets.set(owner, ids, owner);
+    else this.scriptTargets.delete(owner);
+    this.refreshPlayerTargets();
   }
 
   private async joinOwnChannel(): Promise<void> {

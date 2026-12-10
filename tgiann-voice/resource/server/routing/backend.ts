@@ -1,5 +1,5 @@
 import { createLogger } from "lib/shared";
-import { ResourceName } from "common";
+import { isEnhanced, ResourceName } from "common";
 import type { Backend } from "common/backend";
 import { content } from "../content";
 import { EnhancedRouter } from "./enhanced";
@@ -14,7 +14,11 @@ function chooseBackend(): Backend {
   const wanted = content.settings.backend;
   const enhanced = wanted !== "mumble" && hasEnhancedVoice();
   if (wanted === "enhanced" && !enhanced)
-    log.error("Enhanced voice API missing on this server, using Mumble");
+    log.error(
+      isEnhanced
+        ? "Enhanced voice API missing on this server build, using Mumble"
+        : "the enhanced voice system needs FiveM for GTA V Enhanced, using Mumble",
+    );
   return enhanced ? "enhanced" : "mumble";
 }
 
