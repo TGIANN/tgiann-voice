@@ -5,8 +5,7 @@ const EVERY_MS = 100;
 
 /**
  * Removes of channels this client does not hear: the server decides them, because only it knows joins still on the
- * way. They reach the server in the order they were asked: every frequency or call request sends them first, and a
- * later ask for the same number replaces its remove.
+ * way. They reach the server in the order they were asked: every frequency or call request sends them first.
  */
 class Removes {
   private readonly pending = new Set<number>();
@@ -21,11 +20,6 @@ class Removes {
       () => this.sendTimed(),
       Math.max(0, this.nextSend - GetGameTimer()),
     );
-  }
-
-  /** A later ask for this number wins over its remove. */
-  drop(channel: number): void {
-    this.pending.delete(channel);
   }
 
   /** Sends every remove still waiting; called right before a frequency or call request goes out. */

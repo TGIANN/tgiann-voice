@@ -10,10 +10,10 @@ export const TOKO = {
   radioBag: KEYS.radioChannel,
   /** A channel up to this (or joined with `radio = true`) is a radio frequency, a higher one a call. */
   radioMax: 100,
-  /** client -> server: removes of channels the client does not hear, one list per tick (the server decides). */
+  /** client -> server: removes of channels the client does not hear, sent as lists (the server decides). */
   removes: "tgiann-voice:tokoRemoves",
-  /** Most channels in one `removes` list; more go in the next tick. */
-  maxRemoves: 100,
+  /** Most channels in one `removes` list; more go in another list. */
+  maxRemoves: 250,
   /** Longest key, largest value (UTF-8 bytes of its JSON) and most keys of a player's shared data. */
   maxKey: 64,
   maxData: 256,

@@ -100,13 +100,7 @@ class Radio {
   /** The active frequency; 0 leaves every frequency. The server answers with the result. */
   setChannel(channel: number): void {
     if (!state.settings.radio) return;
-    // asks made before this one for the same frequency (or, with 0, for any) are replaced by it
-    if (channel === 0) {
-      this.changes.clear();
-      this.changeActive = 0;
-    } else this.changes.delete(channel);
-    removes.drop(channel);
-    removes.flush();
+    this.flush();
     emitNet(PMA.setPlayerRadio, channel);
   }
 
@@ -116,7 +110,6 @@ class Radio {
    */
   listen(channel: number, on: boolean, active = false): void {
     if (!state.settings.radio) return;
-    removes.drop(channel);
     this.changes.delete(channel);
     this.changes.set(channel, on);
     if (on && active) this.changeActive = channel;
@@ -136,8 +129,25 @@ class Radio {
     if (this.changeActive === channel) this.changeActive = 0;
   }
 
+  /**
+   * Sends every ask still waiting (removes and this batch) right now: a request that goes out at once calls this first,
+   * so the server gets everything in the order it was asked.
+   */
+  flush(): void {
+    removes.flush();
+    while (this.changes.size > 0 || this.changeActive !== 0) this.sendBatch();
+  }
+
   private sendChanges(): void {
     this.sendQueued = false;
+    this.sendBatch();
+    if (this.changes.size > 0) {
+      this.sendQueued = true;
+      setTimeout(() => this.sendChanges(), RADIO_CHANGES.everyMs);
+    }
+  }
+
+  private sendBatch(): void {
     const changes: [number, boolean][] = [];
     for (const [channel, on] of this.changes) {
       if (changes.length === RADIO_CHANGES.max) break;
@@ -152,15 +162,14 @@ class Radio {
       removes.flush();
       emitNet(EVENTS.radioChanges, changes, active);
     }
-    if (this.changes.size > 0) {
-      this.sendQueued = true;
-      setTimeout(() => this.sendChanges(), RADIO_CHANGES.everyMs);
-    }
   }
 
-  /** Talk on another joined frequency. */
+  /** Talk on another joined frequency (or one whose join is still waiting, sent first). */
   setActive(channel: number): void {
-    if (state.radios.has(channel)) emitNet(EVENTS.radioActive, channel);
+    if (!state.radios.has(channel) && this.changes.get(channel) !== true)
+      return;
+    this.flush();
+    emitNet(EVENTS.radioActive, channel);
   }
 
   private radios(channel: number): Map<number, boolean> | undefined {

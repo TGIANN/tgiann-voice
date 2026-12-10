@@ -78,7 +78,6 @@ class Phone {
   /** Asks to join a call (0 hangs up); the server answers with the call the player is in. */
   setChannel(channel: number): void {
     if (!state.settings.phone) return;
-    removes.drop(channel);
     removes.flush();
     emitNet(PMA.setPlayerCall, channel);
   }

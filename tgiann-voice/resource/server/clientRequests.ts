@@ -123,7 +123,8 @@ onClientEvent(
   EVENTS.radioChanges,
   {
     args: toChanges,
-    rate: perSecond(2),
+    // as wide as the shared budget, the real limit: a request asked at once sends the waiting batch out of pace first
+    rate: { count: 3 * RADIO_CHANGES.max, windowMs: 2 * RADIO_CHANGES.everyMs },
     share: {
       rate: membership,
       cost: ([changes], source) => {
