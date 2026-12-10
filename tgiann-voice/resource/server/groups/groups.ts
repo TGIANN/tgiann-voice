@@ -273,11 +273,14 @@ export class Groups {
     });
   }
 
-  /** Keeps only these of a player's held frequencies (the rest were refused, not unknown). */
-  keepHeld(source: number, channels: number[]): void {
+  /**
+   * Keeps only the held frequencies the player's jobs and gangs pass, on duty or not: they wait for duty or the radio
+   * item, which change on the same character. The rest were refused, not unknown.
+   */
+  keepMemberHeld(source: number): void {
     const held = this.held.get(source);
     if (!held) return;
-    const kept = held.channels.filter((ch) => channels.includes(ch));
+    const kept = held.channels.filter((ch) => checks.memberAllows(source, ch));
     if (kept.length === 0) this.held.delete(source);
     else
       this.held.set(source, {

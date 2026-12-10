@@ -74,6 +74,12 @@ class Checks {
     return !rule || bridge.allows(source, rule.access);
   }
 
+  /** Whether the player's jobs and gangs pass a frequency's span, on duty or not (going on duty changes nothing else). */
+  memberAllows(source: number, channel: number): boolean {
+    const rule = content.frequencyOf(channel);
+    return !rule || bridge.allows(source, { ...rule.access, onDuty: false });
+  }
+
   /** Whether scripts allow a range change (each registered check must not answer false). */
   canSetRange(source: number, index: number, distance: number): boolean {
     for (const fn of this.modes.values())
