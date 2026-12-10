@@ -198,17 +198,24 @@ export class Groups {
     return members ? table(members) : {};
   }
 
-  /** Jobs or duty changed: leave the frequencies the access rules no longer allow. */
-  recheck(source: number): void {
+  /**
+   * Jobs, duty or spans changed: leave the frequencies the access rules no longer allow. Answers the one to give back
+   * later (the talked-on one, else the first left), 0 when none was left. Told only to a player a bridge knows: one
+   * nobody reported yet is not refused, only unknown.
+   */
+  recheck(source: number): number {
     const player = this.players.get(source);
-    if (!player) return;
-    let left = false;
-    for (const channel of player.radios) {
+    if (!player) return 0;
+    const active = player.radio;
+    let kept = 0;
+    for (const channel of Array.from(player.radios)) {
       if (checks.jobAllows(source, channel)) continue;
-      left = true;
+      if (kept === 0 || channel === active) kept = channel;
       this.listen(source, channel, false);
     }
-    if (left) bridge.notify(source, Locale("NOTIFY_RADIO_REVOKED"), "error");
+    if (kept !== 0 && bridge.loaded(source))
+      bridge.notify(source, Locale("NOTIFY_RADIO_REVOKED"), "error");
+    return kept;
   }
 
   /** The player left: tell the members of their frequencies and call. */
