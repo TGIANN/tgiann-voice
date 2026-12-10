@@ -38,6 +38,15 @@ function remove(source: number, channel: number): void {
   else if (player.call === channel) groups.setCall(source, 0);
 }
 
+/** How many frequencies and calls a remove takes the player out of (what it costs from the shared budget). */
+function removes(source: number, channel: number): number {
+  const player = players.get(source);
+  if (!player) return 0;
+  if (channel !== 0)
+    return player.radios.has(channel) || player.call === channel ? 1 : 0;
+  return player.radios.size + (player.call ? 1 : 0);
+}
+
 function removeAll(source: number): void {
   groups.setRadio(source, 0);
   if (players.get(source)?.call) groups.setCall(source, 0);
@@ -117,10 +126,11 @@ on(
 
 // The same events from a client: only for itself (an id, when given, must be its own).
 // each input's own rate is as wide as the shared budget, which is the real limit
-const asMember = {
-  rate: { count: 3 * RADIO_CHANGES.max, windowMs: 2 * RADIO_CHANGES.everyMs },
-  share: { rate: membership },
+const rate = {
+  count: 3 * RADIO_CHANGES.max,
+  windowMs: 2 * RADIO_CHANGES.everyMs,
 };
+const asMember = { rate, share: { rate: membership } };
 const ownId = (id: unknown, source: number) =>
   id === undefined || id === null || Number(id) === source;
 onClientEvent(
@@ -134,14 +144,25 @@ onClientEvent(
 );
 onClientEvent(
   "TokoVoip:removePlayerFromRadio",
-  { args: ([c, id]) => [toChannel(c), id] as const, ...asMember },
+  {
+    args: ([c, id]) => [toChannel(c), id] as const,
+    rate,
+    share: {
+      rate: membership,
+      cost: ([ch], source) => (ch ? removes(source, ch) : 0),
+    },
+  },
   (source, ch, id) => {
     if (ch && ownId(id, source)) remove(source, ch);
   },
 );
 onClientEvent(
   "TokoVoip:removePlayerFromAllRadio",
-  { args: ([id]) => [id] as const, ...asMember },
+  {
+    args: ([id]) => [id] as const,
+    rate,
+    share: { rate: membership, cost: (_, source) => removes(source, 0) },
+  },
   (source, id) => {
     if (ownId(id, source)) removeAll(source);
   },

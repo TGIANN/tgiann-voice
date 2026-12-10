@@ -16,6 +16,8 @@ class Radio {
   private readonly changes = new Map<number, boolean>();
   /** The frequency to talk on once the changes are applied (0 keeps the current one). */
   private changeActive = 0;
+  /** Frequencies whose join was sent and not left since (the server may not have answered yet). */
+  private readonly sentJoins = new Set<number>();
   private sendQueued = false;
   private nextSend = 0;
 
@@ -119,6 +121,11 @@ class Radio {
     );
   }
 
+  /** True while a join of this frequency is waiting to be sent or was sent and not left since. */
+  joining(channel: number): boolean {
+    return this.changes.get(channel) === true || this.sentJoins.has(channel);
+  }
+
   /** Drops a join of this frequency that is not sent yet; true when there was one. */
   cancel(channel: number): boolean {
     if (this.changes.get(channel) !== true) return false;
@@ -135,6 +142,8 @@ class Radio {
       this.changes.delete(channel);
       // sent even when it looks done here: an earlier change of it may still be on the way (the server skips no-ops)
       changes.push([channel, on]);
+      if (on) this.sentJoins.add(channel);
+      else this.sentJoins.delete(channel);
     }
     const active = this.changes.size > 0 ? 0 : this.changeActive;
     if (this.changes.size === 0) this.changeActive = 0;

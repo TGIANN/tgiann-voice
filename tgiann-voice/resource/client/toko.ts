@@ -58,10 +58,13 @@ function addPlayerToRadio(channel: unknown, asRadio?: unknown): void {
 function removePlayerFromRadio(channel: unknown): void {
   const id = toChannel(channel);
   if (id === null || id === 0) return;
-  // a frequency (heard, or a join not sent yet) is left here; anything else goes to the server, which hangs up the
-  // call only when it is that number (a call join still on the way is applied before it)
+  // a heard frequency, or one whose join is on the way, leaves through the paced batch (a join not sent yet is just
+  // dropped); any other radio channel number changes nothing; a higher number goes to the server, which hangs up the
+  // call only when it is that number or leaves a frequency joined with it
   if (state.radios.has(id)) return radio.listen(id, false);
   if (radio.cancel(id)) return;
+  if (radio.joining(id)) return radio.listen(id, false);
+  if (id <= TOKO.radioMax) return;
   emitNet("TokoVoip:removePlayerFromRadio", id);
 }
 

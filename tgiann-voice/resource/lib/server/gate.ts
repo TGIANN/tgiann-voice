@@ -24,8 +24,11 @@ export interface ParsedInputOptions<
   A extends readonly unknown[],
 > extends ClientInputOptions {
   args: (raw: unknown[]) => A | null;
-  /** A budget several inputs share, charged after the arguments are checked: `cost` of them (default 1). */
-  share?: { rate: SharedRate; cost?: (args: A) => number };
+  /**
+   * A budget several inputs share, charged after the arguments are checked: `cost` of them (default 1). A call that
+   * changes nothing costs 0 and does not touch the budget.
+   */
+  share?: { rate: SharedRate; cost?: (args: A, source: number) => number };
 }
 
 /** One refusal line per player and input in this window; the refusals in between are counted into the next line. */
@@ -77,7 +80,7 @@ export class ClientGate<A extends readonly unknown[]> {
     private readonly name: string,
     private readonly options: ClientInputOptions & {
       args?: (raw: unknown[]) => A | null;
-      share?: { rate: SharedRate; cost?: (args: A) => number };
+      share?: { rate: SharedRate; cost?: (args: A, source: number) => number };
     },
     defaultRate: number,
   ) {
@@ -113,7 +116,8 @@ export class ClientGate<A extends readonly unknown[]> {
       return null;
     }
     const share = this.options.share;
-    if (share && !share.rate.take(source, share.cost?.(args) ?? 1)) {
+    const cost = share ? (share.cost?.(args, source) ?? 1) : 0;
+    if (share && cost > 0 && !share.rate.take(source, cost)) {
       this.refuse(source, share.rate.reason);
       return null;
     }

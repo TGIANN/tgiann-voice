@@ -26,7 +26,8 @@ const toBool = ([v]: readonly unknown[]) =>
 const perSecond = (count: number) => ({ count, windowMs: 1000 });
 /**
  * Every request that changes a player's frequencies or call shares this budget, charged per change: each change
- * reaches every member. Room for the client's paced batches (`RADIO_CHANGES`) arriving bunched up.
+ * reaches every member, a request that changes nothing costs nothing. Room for the client's paced batches
+ * (`RADIO_CHANGES`) arriving bunched up.
  */
 export const membership = new SharedRate(
   "frequency and call changes",
@@ -111,7 +112,12 @@ onClientEvent(
     rate: perSecond(2),
     share: {
       rate: membership,
-      cost: ([changes]) => Math.max(1, changes.length),
+      cost: ([changes], source) => {
+        const radios = players.get(source)?.radios;
+        return changes.filter(
+          ([channel, on]) => on !== (radios?.has(channel) ?? false),
+        ).length;
+      },
     },
   },
   changeRadios,
