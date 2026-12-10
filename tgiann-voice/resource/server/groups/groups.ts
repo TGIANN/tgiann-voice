@@ -33,6 +33,7 @@ export class Groups {
     const player = this.players.get(source);
     if (!player || !content.settings.radio) return;
     if (channel === 0) {
+      if (player.radios.size === 0 && player.radio === 0) return;
       for (const ch of player.radios) this.leaveRadio(player, ch);
       return this.activate(player, 0);
     }

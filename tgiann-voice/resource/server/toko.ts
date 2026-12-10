@@ -130,12 +130,52 @@ const rate = {
   count: 3 * RADIO_CHANGES.max,
   windowMs: 2 * RADIO_CHANGES.everyMs,
 };
-const asMember = { rate, share: { rate: membership } };
 const ownId = (id: unknown, source: number) =>
   id === undefined || id === null || Number(id) === source;
+/** Whether a join changes anything: a frequency not held or not talked on, a call not already in. */
+function joins(source: number, channel: number, asRadio: unknown): number {
+  const player = players.get(source);
+  if (!player) return 0;
+  if (isRadio(channel, asRadio))
+    return player.radios.has(channel) && player.radio === channel ? 0 : 1;
+  return player.call === channel ? 0 : 1;
+}
+
+const toRemoves = ([list]: readonly unknown[]): readonly [number[]] | null => {
+  if (!Array.isArray(list) || list.length > TOKO.maxRemoves) return null;
+  const channels = new Set<number>();
+  for (const value of list) {
+    const channel = toChannel(value);
+    if (!channel) return null;
+    channels.add(channel);
+  }
+  return [[...channels]];
+};
+onClientEvent(
+  TOKO.removes,
+  {
+    args: toRemoves,
+    rate: { count: 20, windowMs: 1000 },
+    share: {
+      rate: membership,
+      cost: ([channels], source) =>
+        channels.reduce((sum, channel) => sum + removes(source, channel), 0),
+    },
+  },
+  (source, channels) => {
+    for (const channel of channels) remove(source, channel);
+  },
+);
 onClientEvent(
   "TokoVoip:addPlayerToRadio",
-  { args: ([c, id, r]) => [toChannel(c), id, r] as const, ...asMember },
+  {
+    args: ([c, id, r]) => [toChannel(c), id, r] as const,
+    rate,
+    share: {
+      rate: membership,
+      cost: ([ch, , asRadio], source) => (ch ? joins(source, ch, asRadio) : 0),
+    },
+  },
   (source, ch, id, asRadio) => {
     if (!ch || !ownId(id, source)) return;
     if (isRadio(ch, asRadio)) changeRadios(source, [[ch, true]], ch);

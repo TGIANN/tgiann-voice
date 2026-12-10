@@ -97,7 +97,21 @@ onClientEvent(
 );
 onClientEvent(
   PMA.setPlayerRadio,
-  { args: toChannelArg, rate: perSecond(2), share: oneChange },
+  {
+    args: toChannelArg,
+    rate: perSecond(2),
+    share: {
+      rate: membership,
+      // the frequency talked on already, or leaving with none held, changes nothing
+      cost: ([channel], source) => {
+        const player = players.get(source);
+        if (!player) return 0;
+        if (channel === 0)
+          return player.radios.size > 0 || player.radio !== 0 ? 1 : 0;
+        return player.radio === channel && player.radios.has(channel) ? 0 : 1;
+      },
+    },
+  },
   (source, channel) => {
     if (channel === 0) return groups.setRadio(source, 0);
     if (lacksRadio(source)) return groups.refuseRadio(source);
