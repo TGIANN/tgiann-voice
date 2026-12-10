@@ -61,7 +61,7 @@ function removePlayerFromRadio(channel: unknown): void {
   // a frequency (heard, or a join not sent yet) is left here; anything else goes to the server, which hangs up the
   // call only when it is that number (a call join still on the way is applied before it)
   if (state.radios.has(id)) return radio.listen(id, false);
-  radio.cancel(id);
+  if (radio.cancel(id)) return;
   emitNet("TokoVoip:removePlayerFromRadio", id);
 }
 

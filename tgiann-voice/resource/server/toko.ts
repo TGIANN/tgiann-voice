@@ -1,4 +1,5 @@
 import { onClientEvent } from "lib/server";
+import { RADIO_CHANGES } from "common";
 import { toChannel } from "common/channel";
 import { isTokoKey, TOKO, tokoValue } from "common/toko";
 import { changeRadios, membership, requestCall } from "./clientRequests";
@@ -115,8 +116,9 @@ on(
 );
 
 // The same events from a client: only for itself (an id, when given, must be its own).
+// each input's own rate is as wide as the shared budget, which is the real limit
 const asMember = {
-  rate: { count: 2, windowMs: 1000 },
+  rate: { count: 3 * RADIO_CHANGES.max, windowMs: 2 * RADIO_CHANGES.everyMs },
   share: { rate: membership },
 };
 const ownId = (id: unknown, source: number) =>

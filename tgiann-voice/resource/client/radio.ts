@@ -119,11 +119,12 @@ class Radio {
     );
   }
 
-  /** Drops a join of this frequency that is not sent yet. */
-  cancel(channel: number): void {
-    if (this.changes.get(channel) !== true) return;
+  /** Drops a join of this frequency that is not sent yet; true when there was one. */
+  cancel(channel: number): boolean {
+    if (this.changes.get(channel) !== true) return false;
     this.changes.delete(channel);
     if (this.changeActive === channel) this.changeActive = 0;
+    return true;
   }
 
   private sendChanges(): void {
