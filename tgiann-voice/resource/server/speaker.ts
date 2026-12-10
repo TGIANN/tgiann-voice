@@ -1,19 +1,25 @@
 import { every, playerPositions, PlayerMap, playersNear } from "lib/server";
 import { EVENTS } from "common";
+import { FULL_BARS } from "common/signal";
+import { barsOf, cutOff } from "./bars";
 import { content } from "./content";
 import type { Groups } from "./groups/groups";
 import { speakerBag, type Players, type VoicePlayer } from "./players";
 import type { Router } from "./routing/router";
 
-/** What one client's loudspeaker audio is: whom to reach, whom to hear as a call or as a loudspeaker. */
+/**
+ * What one client's loudspeaker audio is: whom to reach, whom to hear as a call or as a loudspeaker, and the phone
+ * bars below full that voice comes with (the lower of the speaker phone's and the far side's).
+ */
 interface Audio {
   send: number[];
   call: number[];
   speaker: number[];
+  bars: Record<number, number>;
 }
-const EMPTY_KEY = "||";
+const EMPTY_KEY = "|||";
 const key = (a: Audio): string =>
-  `${a.send.join(",")}|${a.call.join(",")}|${a.speaker.join(",")}`;
+  `${a.send.join(",")}|${a.call.join(",")}|${a.speaker.join(",")}|${JSON.stringify(a.bars)}`;
 
 /** A phone with the loudspeaker on: its call and the players standing around it. */
 interface Holder {
@@ -56,6 +62,13 @@ export class Speakers {
     return player ? this.apply(player, on) : false;
   }
 
+  /** A player's phone bars changed: the loudspeakers they hold or talk through are placed again. */
+  signalChanged(source: number): void {
+    for (const [holder, { call }] of this.holders)
+      if (holder === source || this.groups.callMembers(call).has(source))
+        return this.update();
+  }
+
   /** The player left (already gone from `players`): their speaker goes off, they stop being a bystander. */
   drop(player: VoicePlayer): void {
     const source = player.source;
@@ -84,6 +97,11 @@ export class Speakers {
     // every position read once for all holders
     const positions = this.holders.size > 0 ? playerPositions() : new Map();
     for (const [source, holder] of this.holders) {
+      // a speaker phone without signal carries nothing
+      if (cutOff(source, "phone")) {
+        this.place(source, new Set());
+        continue;
+      }
       const members = this.groups.callMembers(holder.call);
       const near = new Set(
         playersNear(positions, source, radius).filter(
@@ -114,27 +132,42 @@ export class Speakers {
     const audio = new Map<number, Audio>();
     const of = (id: number): Audio => {
       let a = audio.get(id);
-      if (!a) audio.set(id, (a = { send: [], call: [], speaker: [] }));
+      if (!a)
+        audio.set(id, (a = { send: [], call: [], speaker: [], bars: {} }));
       return a;
+    };
+    const lower = (a: Audio, id: number, bars: number) => {
+      if (bars < (a.bars[id] ?? FULL_BARS)) a.bars[id] = bars;
     };
     const twoWay = content.settings.speakerBidirectional;
     for (const [source, holder] of this.holders) {
+      const held = barsOf(source, "phone");
+      // a far side without signal is out of the call already
       const remote = [...this.groups.callMembers(holder.call).keys()].filter(
-        (id) => id !== source,
+        (id) => id !== source && !cutOff(id, "phone"),
       );
       for (const b of holder.near) {
         const mine = of(b);
         mine.speaker.push(...remote);
         if (twoWay) mine.send.push(...remote);
         for (const r of remote) {
+          lower(mine, r, Math.min(held, barsOf(r, "phone")));
           of(r).send.push(b);
-          if (twoWay) of(r).call.push(b);
+          if (twoWay) {
+            of(r).call.push(b);
+            lower(of(r), b, held);
+          }
         }
       }
     }
     for (const [id, last] of this.sent)
       if (!audio.has(id) && last !== EMPTY_KEY) {
-        emitNet(EVENTS.callAudio, id, { send: [], call: [], speaker: [] });
+        emitNet(EVENTS.callAudio, id, {
+          send: [],
+          call: [],
+          speaker: [],
+          bars: {},
+        });
         this.sent.set(id, EMPTY_KEY);
       }
     for (const [id, a] of audio) {

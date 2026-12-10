@@ -87,6 +87,8 @@ export interface SpeakerAudio {
   send: number[];
   call: number[];
   speaker: number[];
+  /** Phone bars below full of the voices heard through a loudspeaker. */
+  bars: Map<number, number>;
 }
 
 /** Everything the client halves share: settings, preferences, frequencies, call, outside routing. */
@@ -100,7 +102,12 @@ class VoiceState {
   radioChannel = 0;
   readonly call = new Map<number, boolean>();
   callChannel = 0;
-  speakerAudio: SpeakerAudio = { send: [], call: [], speaker: [] };
+  speakerAudio: SpeakerAudio = {
+    send: [],
+    call: [],
+    speaker: [],
+    bars: new Map(),
+  };
   radioPressed = false;
   /** Whether the radio is enabled for this player. */
   radioEnabled = true;

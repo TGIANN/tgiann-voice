@@ -64,6 +64,11 @@ class Signal {
     return Math.min(this.own[kind], this.peers.get(id)?.[kind] ?? FULL_BARS);
   }
 
+  /** A talker's own bars of a kind as the server sent them (full when none came). */
+  peer(id: number, kind: SignalKind): number {
+    return this.peers.get(id)?.[kind] ?? FULL_BARS;
+  }
+
   setPeer(id: number, kind: SignalKind, bars: number): void {
     if (id === cache.serverId) return;
     const entry = this.peers.get(id) ?? {};

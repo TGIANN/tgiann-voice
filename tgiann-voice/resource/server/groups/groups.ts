@@ -1,6 +1,6 @@
 import { bridge } from "lib/server";
 import { EVENTS, Locale, PMA } from "common";
-import type { SignalKind } from "common/signal";
+import { FULL_BARS, type SignalKind } from "common/signal";
 import { barsOf, cutOff } from "../bars";
 import { checks } from "../checks";
 import { content } from "../content";
@@ -136,6 +136,28 @@ export class Groups {
       else this.router.callJoin(source, player.call);
   }
 
+  /** The bars below full of everyone a player hears now (talkers on their frequencies, call members). */
+  sendPeerBars(source: number): void {
+    const player = this.players.get(source);
+    if (!player) return;
+    for (const channel of player.radios) this.sendTalkerBars(source, channel);
+    if (player.call === 0) return;
+    for (const member of this.calls.members(player.call).keys()) {
+      const bars = barsOf(member, "phone");
+      if (member !== source && bars < FULL_BARS)
+        emitNet(EVENTS.peerSignal, source, member, "phone", bars);
+    }
+  }
+
+  /** The bars below full of the players talking on a frequency, to one listener. */
+  private sendTalkerBars(source: number, channel: number): void {
+    for (const [member, talking] of this.radios.get(channel) ?? []) {
+      const bars = barsOf(member, "radio");
+      if (talking && member !== source && bars < FULL_BARS)
+        emitNet(EVENTS.peerSignal, source, member, "radio", bars);
+    }
+  }
+
   /** Puts the player in a call; 0 hangs up. */
   setCall(source: number, channel: number, fromScript: boolean): void {
     const player = this.players.get(source);
@@ -224,6 +246,7 @@ export class Groups {
     members.set(source, false);
     player.radios.add(channel);
     emitNet(PMA.syncRadioData, source, table(members), name, channel);
+    this.sendTalkerBars(source, channel);
     if (!cutOff(source, "radio")) this.router.radioJoin(source, channel);
   }
 

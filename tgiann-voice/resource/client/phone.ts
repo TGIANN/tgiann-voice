@@ -2,6 +2,7 @@ import { cache, onServerEvent } from "lib/client";
 import { isRecord } from "lib/shared";
 import { EVENTS, PMA } from "common";
 import { effects } from "./effects";
+import { FULL_BARS } from "common/signal";
 import { isChannelId, isServerId, parseMembers } from "./members";
 import { mumble } from "./mumble";
 import { signal } from "./signal";
@@ -10,9 +11,30 @@ import { backendKey, speakerBag, state, type SpeakerAudio } from "./state";
 const ids = (v: unknown): number[] =>
   Array.isArray(v) ? v.filter((id): id is number => isServerId(id)) : [];
 
+const barsMap = (v: unknown): Map<number, number> => {
+  const out = new Map<number, number>();
+  if (!isRecord(v)) return out;
+  for (const [id, bars] of Object.entries(v)) {
+    const source = Number(id);
+    if (
+      isServerId(source) &&
+      typeof bars === "number" &&
+      bars >= 0 &&
+      bars < FULL_BARS
+    )
+      out.set(source, Math.floor(bars));
+  }
+  return out;
+};
+
 const toAudio = (v: unknown): SpeakerAudio | null =>
   isRecord(v)
-    ? { send: ids(v.send), call: ids(v.call), speaker: ids(v.speaker) }
+    ? {
+        send: ids(v.send),
+        call: ids(v.call),
+        speaker: ids(v.speaker),
+        bars: barsMap(v.bars),
+      }
     : null;
 
 /** Phone calls: everyone in the call hears everyone; a loudspeaker lets players nearby join in. */
@@ -92,12 +114,16 @@ class Phone {
 
   /** What a loudspeaker adds: players heard as a call, players heard through a speaker, players to reach. */
   private setSpeakerAudio(next: SpeakerAudio | null): void {
-    const audio = next ?? { send: [], call: [], speaker: [] };
+    const audio = next ?? { send: [], call: [], speaker: [], bars: new Map() };
     const old = state.speakerAudio;
     const heard = new Set([...audio.call, ...audio.speaker]);
     for (const id of [...old.call, ...old.speaker])
-      if (!heard.has(id) && !state.call.has(id))
+      if (!heard.has(id) && !state.call.has(id)) {
+        signal.forget(id, "phone");
         effects.toggle(id, false, "phone");
+      }
+    for (const id of heard)
+      signal.setPeer(id, "phone", audio.bars.get(id) ?? FULL_BARS);
     for (const id of audio.call) effects.toggle(id, true, "phone");
     for (const id of audio.speaker) effects.toggle(id, true, "speaker");
     state.speakerAudio = audio;

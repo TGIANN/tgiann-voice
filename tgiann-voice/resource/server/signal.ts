@@ -3,6 +3,7 @@ import {
   caller,
   every,
   onClientEvent,
+  playerPositions,
   PlayerMap,
   registerExport,
   type Job,
@@ -22,7 +23,7 @@ import {
 import { barsOf, playerBars } from "./bars";
 import { content } from "./content";
 import { jammerList, type Jammer } from "./jammers";
-import { groups, players } from "./state";
+import { groups, players, speakers } from "./state";
 
 const log = createLogger(ResourceName);
 
@@ -62,43 +63,82 @@ function setChanged(): void {
       zones: all.flatMap((s) => s.zones),
     };
   }
-  refresh();
+  schedule();
 }
 
 /** The interior origin each player is in (their client's report); none outside. */
 const interiors = new PlayerMap<[number, number]>();
 const MLO_MATCH = 1;
 
+/** The highest dead zone penalty at a point (at least the interior one inside an interior). */
+function penaltyAt(
+  x: number,
+  y: number,
+  z: number,
+  interior: [number, number] | undefined,
+): number {
+  let penalty = interior ? content.settings.signalInteriorPenalty : 0;
+  for (const zone of set.zones) {
+    if (zone.penalty <= penalty) continue;
+    let inside: boolean;
+    if (zone.type === "mlo")
+      inside =
+        interior !== undefined &&
+        Math.abs(interior[0] - zone.x) < MLO_MATCH &&
+        Math.abs(interior[1] - zone.y) < MLO_MATCH;
+    else {
+      const dx = x - zone.x;
+      const dy = y - zone.y;
+      const dz = z - zone.z;
+      inside = dx * dx + dy * dy + dz * dz <= zone.radius * zone.radius;
+    }
+    if (inside) penalty = zone.penalty;
+  }
+  return penalty;
+}
+
+/** Both kinds' bars at a point, in one walk over the towers. */
 function measure(
-  kind: SignalKind,
   x: number,
   y: number,
   z: number,
   interior: [number, number] | undefined,
   jammers: readonly Jammer[],
-): number {
-  if (jammerList.covers(jammers, kind, x, y, z)) return 0;
+): Record<SignalKind, number> {
   const s = content.settings;
-  if (!(kind === "radio" ? s.signalRadio : s.signalPhone)) return FULL_BARS;
-  let best = 0;
-  for (const tower of set.towers) {
-    if (!tower[kind]) continue;
-    const bars = towerBars(Math.hypot(x - tower.x, y - tower.y), tower);
-    if (bars > best && (best = bars) === FULL_BARS) break;
-  }
-  if (best === 0) return 0;
-  let penalty = interior ? s.signalInteriorPenalty : 0;
-  for (const zone of set.zones) {
-    if (zone.penalty <= penalty) continue;
-    const inside =
-      zone.type === "mlo"
-        ? interior !== undefined &&
-          Math.abs(interior[0] - zone.x) < MLO_MATCH &&
-          Math.abs(interior[1] - zone.y) < MLO_MATCH
-        : Math.hypot(x - zone.x, y - zone.y, z - zone.z) <= zone.radius;
-    if (inside) penalty = zone.penalty;
-  }
-  return Math.max(0, best - penalty);
+  const jam = jammerList.cover(jammers, x, y, z);
+  const wantRadio = s.signalRadio && !jam.radio;
+  const wantPhone = s.signalPhone && !jam.phone;
+  let radio = 0;
+  let phone = 0;
+  if (wantRadio || wantPhone)
+    for (const tower of set.towers) {
+      const forRadio = wantRadio && tower.radio && radio < FULL_BARS;
+      const forPhone = wantPhone && tower.phone && phone < FULL_BARS;
+      if (!forRadio && !forPhone) continue;
+      const dx = x - tower.x;
+      const dy = y - tower.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= tower.maxRange * tower.maxRange) continue;
+      const bars = towerBars(Math.sqrt(d2), tower);
+      if (forRadio && bars > radio) radio = bars;
+      if (forPhone && bars > phone) phone = bars;
+      if (
+        (!wantRadio || radio === FULL_BARS) &&
+        (!wantPhone || phone === FULL_BARS)
+      )
+        break;
+    }
+  const penalty =
+    (wantRadio && radio > 0) || (wantPhone && phone > 0)
+      ? penaltyAt(x, y, z, interior)
+      : 0;
+  const bars = (jammed: boolean, wanted: boolean, best: number) =>
+    jammed ? 0 : wanted ? Math.max(0, best - penalty) : FULL_BARS;
+  return {
+    radio: bars(jam.radio, wantRadio, radio),
+    phone: bars(jam.phone, wantPhone, phone),
+  };
 }
 
 function apply(source: number, next: Record<SignalKind, number>): void {
@@ -113,21 +153,21 @@ function apply(source: number, next: Record<SignalKind, number>): void {
     const was = old?.[kind] ?? FULL_BARS;
     if (was === next[kind]) continue;
     groups.signalChanged(source, kind, next[kind], was);
+    if (kind === "phone") speakers.signalChanged(source);
     emit(SIGNAL_CHANGED, source, kind, next[kind]);
   }
 }
 
 function pass(): void {
   const jammers = jammerList.active();
+  const positions = playerPositions();
   for (const player of players.all()) {
-    const ped = GetPlayerPed(String(player.source));
-    if (!ped) continue;
-    const [x = 0, y = 0, z = 0] = GetEntityCoords(ped);
-    const interior = interiors.get(player.source);
-    apply(player.source, {
-      radio: measure("radio", x, y, z, interior, jammers),
-      phone: measure("phone", x, y, z, interior, jammers),
-    });
+    const at = positions.get(player.source);
+    if (!at) continue;
+    apply(
+      player.source,
+      measure(at[0], at[1], at[2], interiors.get(player.source), jammers),
+    );
   }
 }
 
@@ -158,8 +198,20 @@ function refresh(): void {
   pass();
 }
 
-content.onSettings(refresh);
-jammerList.onChange(refresh);
+let queued = false;
+
+/** Changes in one tick (an owner's jammers going together, a settings write) measure once, on the next tick. */
+function schedule(): void {
+  if (queued) return;
+  queued = true;
+  setTimeout(() => {
+    queued = false;
+    refresh();
+  }, 0);
+}
+
+content.onSettings(schedule);
+jammerList.onChange(schedule);
 
 onClientEvent(
   EVENTS.interior,
@@ -183,13 +235,16 @@ onClientEvent(
 
 onClientEvent(
   EVENTS.signalSync,
-  (source) =>
+  (source) => {
     emitNet(
       EVENTS.signal,
       source,
       barsOf(source, "radio"),
       barsOf(source, "phone"),
-    ),
+    );
+    // the bars of the players it hears, lost too if they were sent before this client's handlers existed
+    groups.sendPeerBars(source);
+  },
   { rate: { count: 1, windowMs: 1000 } },
 );
 

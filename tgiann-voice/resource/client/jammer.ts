@@ -11,18 +11,17 @@ import {
 import { sleep } from "lib/shared";
 import { Locale } from "common";
 import { EVENTS } from "common/voice";
-import { JAMMER_PREFIX, parseJammer } from "common/signal";
+import { inJammerReach, JAMMER_PREFIX, parseJammer } from "common/signal";
 import { state } from "./state";
 
 /**
  * Jammers on the ground: every client draws the model locally from the server's GlobalState key of each jammer (a
  * networked object made by a client is refused under entity lockdown), only within `DRAW` metres, checked once a
- * second while any exists; an item jammer within `PICKUP` metres shows the pickup prompt. The server decides
- * everything else (`server/jammers.ts`).
+ * second while any exists; the closest item jammer within reach (the server's own rule) shows the pickup prompt.
+ * Nothing shows while the `jammer` setting is off. The server decides everything else (`server/jammers.ts`).
  */
 const jammers = new GlobalGroup(JAMMER_PREFIX, parseJammer);
 const DRAW = 120;
-const PICKUP = 1.8;
 const props = new Map<string, number>();
 const loading = new Set<string>();
 let nearest: string | null = null;
@@ -61,19 +60,28 @@ async function spawn(id: string): Promise<void> {
 }
 
 function check(): void {
+  if (!state.settings.jammer) {
+    for (const id of Array.from(props.keys())) removeProp(id);
+    nearest = null;
+    prompt.set(false);
+    return;
+  }
   const [px = 0, py = 0, pz = 0] = GetEntityCoords(cache.ped, false);
   let closest: string | null = null;
-  let best = PICKUP;
+  let best = Infinity;
   for (const id of jammers.ids()) {
     const j = jammers.get(id);
     if (!j) continue;
-    const d = Math.hypot(px - j.x, py - j.y, pz - j.z);
+    const dx = px - j.x;
+    const dy = py - j.y;
+    const dz = pz - j.z;
+    const d2 = dx * dx + dy * dy + dz * dz;
     if (j.prop) {
-      if (d <= DRAW && !props.has(id)) void spawn(id);
-      else if (d > DRAW + 10 && props.has(id)) removeProp(id);
+      if (d2 <= DRAW * DRAW && !props.has(id)) void spawn(id);
+      else if (d2 > (DRAW + 10) ** 2 && props.has(id)) removeProp(id);
     }
-    if (j.pickup && d <= best) {
-      best = d;
+    if (j.pickup && d2 < best && inJammerReach([px, py, pz], j.x, j.y, j.z)) {
+      best = d2;
       closest = id;
     }
   }
@@ -126,14 +134,12 @@ onServerEvent(EVENTS.jammerPlace, () => {
       0.6,
       0,
     );
-    const [found, ground] = GetGroundZFor_3dCoord(x, y, z + 0.5, false);
-    emitNet(
-      EVENTS.jammerPlaced,
-      x,
-      y,
-      found ? ground : z - 0.95,
-      GetEntityHeading(ped),
-    );
+    // the floor below the ped's own height, not a counter or shelf it faces
+    const [found, ground] = GetGroundZFor_3dCoord(x, y, z, false);
+    const [px = 0, py = 0, pz = 0] = GetEntityCoords(ped, false);
+    const spot =
+      found && inJammerReach([px, py, pz], x, y, ground) ? ground : pz - 0.95;
+    emitNet(EVENTS.jammerPlaced, x, y, spot, GetEntityHeading(ped));
   })();
 });
 

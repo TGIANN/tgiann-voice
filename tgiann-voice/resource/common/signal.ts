@@ -128,6 +128,8 @@ export interface JammerView {
   prop: boolean;
   /** Placed from the jammer item: anyone can pick it up. */
   pickup: boolean;
+  /** Server game timer when its battery runs out; null: until removed. */
+  ends: number | null;
 }
 
 export const JAMMER_PREFIX = "tgiann-voice:jammer:";
@@ -148,5 +150,24 @@ export const parseJammer = (value: unknown): JammerView | undefined => {
     phone: value.phone === true,
     prop: value.prop === true,
     pickup: value.pickup === true,
+    ends: typeof value.ends === "number" ? value.ends : null,
   };
 };
+
+/** How far a jammer can be put down or picked up, from a player's position (about 1 m above the feet). */
+const REACH = 2;
+const FEET = 1;
+const STEP = 1;
+
+export function inJammerReach(
+  ped: readonly [number, number, number],
+  x: number,
+  y: number,
+  z: number,
+): boolean {
+  const dx = ped[0] - x;
+  const dy = ped[1] - y;
+  return (
+    dx * dx + dy * dy <= REACH * REACH && Math.abs(ped[2] - FEET - z) <= STEP
+  );
+}

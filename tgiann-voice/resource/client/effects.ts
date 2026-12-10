@@ -53,6 +53,8 @@ class Effects {
   };
   /** Talkers whose effect is on now; talking again within 250 ms keeps the filter. */
   private readonly active = new Map<number, EffectKind>();
+  /** Talkers this client gave the weak signal filter (only those get their submix put back). */
+  private readonly weak = new Set<number>();
 
   setup(enabled: boolean): void {
     this.enabled = enabled;
@@ -77,10 +79,17 @@ class Effects {
       kind === "radio"
         ? state.settings.radioSubmix
         : state.settings.phoneSubmix;
-    const taken = (takeoverKey.get()?.[kind].length ?? 0) > 0;
-    if (!on || taken) return -1;
+    if (!on || this.taken(kind)) return -1;
     const def = DEFAULTS[kind];
     return submixes.create(def.name, def.spec, GetCurrentResourceName());
+  }
+
+  /** A running script brings its own effect for the kind (and none was handed over with `setOverride`). */
+  private taken(kind: "radio" | "phone"): boolean {
+    return (
+      this.overrides[kind] === null &&
+      (takeoverKey.get()?.[kind].length ?? 0) > 0
+    );
   }
 
   /** A talker's radio / phone / loudspeaker voice on or off. */
@@ -94,6 +103,7 @@ class Effects {
     if (kind === "radio" && state.call.has(serverId))
       return this.toggle(serverId, true, "phone");
     this.active.delete(serverId);
+    this.weak.delete(serverId);
     MumbleSetVolumeOverrideByServerId(serverId, -1);
     setTimeout(() => {
       if (!this.active.has(serverId)) this.restore(serverId);
@@ -118,10 +128,17 @@ class Effects {
         this.apply(id, kind);
   }
 
-  /** Volume and filter of a talker by kind and signal: quieter below full bars, broken at 1, silent at 0. */
+  /**
+   * Volume and filter of a talker by kind and signal: quieter below full bars, broken at 1, silent at 0. A kind a
+   * script took over keeps that script's filter (it gets the bars with the talk event).
+   */
   private apply(serverId: number, kind: EffectKind): void {
+    const filter = kind === "radio" ? "radio" : "phone";
+    // a loudspeaker voice comes with the bars of its phones, not this listener's
     const bars =
-      kind === "speaker" ? FULL_BARS : signal.quality(serverId, kind);
+      kind === "speaker"
+        ? signal.peer(serverId, "phone")
+        : signal.quality(serverId, kind);
     const scale =
       bars >= FULL_BARS
         ? 1
@@ -129,16 +146,20 @@ class Effects {
           ? 0
           : (state.settings.signalVolumes[bars - 1] ?? 1);
     MumbleSetVolumeOverrideByServerId(serverId, this.volume(kind) * scale);
-    const submix =
-      bars === 1 && state.settings.signalWeakEffect
-        ? submixes.create(
-            DEFAULTS.weak.name,
-            DEFAULTS.weak.spec,
-            GetCurrentResourceName(),
-          )
-        : this.submixOf(kind === "radio" ? "radio" : "phone");
-    if (submix >= 0) MumbleSetSubmixForServerId(serverId, submix);
-    else this.restore(serverId);
+    const weak =
+      bars === 1 && state.settings.signalWeakEffect && !this.taken(filter);
+    const submix = weak
+      ? submixes.create(
+          DEFAULTS.weak.name,
+          DEFAULTS.weak.spec,
+          GetCurrentResourceName(),
+        )
+      : this.submixOf(filter);
+    if (submix >= 0) {
+      MumbleSetSubmixForServerId(serverId, submix);
+      if (weak) this.weak.add(serverId);
+      else this.weak.delete(serverId);
+    } else if (this.weak.delete(serverId)) this.restore(serverId);
   }
 
   private volume(kind: EffectKind): number {
