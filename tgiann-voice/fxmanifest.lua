@@ -1,6 +1,6 @@
 name 'tgiann-voice'
 author 'TGIANN'
-version '1.0.0'
+version '1.0.1'
 license 'GPL-3.0-only'
 description 'Proximity voice, radio and phone calls on FiveM Legacy (Mumble) and FiveM Enhanced (server voice channels), stands in for pma-voice'
 repository 'https://github.com/TGIANN/tgiann-voice'
