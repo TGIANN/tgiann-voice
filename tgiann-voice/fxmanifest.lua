@@ -32,8 +32,10 @@ files {
 	'data/channels.json',
 }
 
+-- Everything stays readable on the Cfx.re Portal: the script is open source.
 escrow_ignore {
-	'bridge/**/*.lua',
+	'*.lua',
+	'**/*.lua',
 }
 
 provide 'pma-voice'
