@@ -5,7 +5,8 @@ const log = createLogger(ResourceName);
 
 /**
  * The oldest Legacy build checked to name the calling resource in `GetInvokingResource()`. Older ones (seen on 25770)
- * name tgiann-voice itself, so nothing an export caller owns works: effect and item takeovers, hooks, jammers, towers.
+ * name tgiann-voice itself: effect and item takeovers throw, and hooks, jammers and towers outlive the script that
+ * added them.
  */
 const MIN_BUILD = 38055;
 
@@ -19,5 +20,5 @@ const build = serverBuild();
 // Enhanced counts its builds separately
 if (!isEnhanced && build !== null && build < MIN_BUILD)
   log.error(
-    `This server artifact (${build}) is too old: radio and phone scripts cannot work with ${ResourceName} on it. Update to the recommended artifact (${MIN_BUILD} or newer) and restart the server.`,
+    `This server artifact (${build}) is too old and not supported: radio and phone scripts that bring their own effect fail on it. Update to the recommended artifact (at least ${MIN_BUILD}) and restart the server.`,
   );
