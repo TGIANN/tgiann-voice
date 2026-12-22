@@ -1,3 +1,4 @@
+import "./artifact";
 import "./routing";
 import "./takeover";
 import "./exports";

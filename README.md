@@ -24,7 +24,7 @@ Free and open source (GPL-3.0). Works with ESX, QBCore, Qbox and Kora out of the
 2. Remove `pma-voice` (and any other voice resource) from the server.
 3. Add `ensure tgiann-voice` to `server.cfg`, before every resource that uses voice (phone, radio, HUD).
 4. OneSync must be on.
-5. A current server artifact: the recommended build or newer on FiveM (Legacy), any build on FiveM for GTA V Enhanced. Old artifacts are not supported.
+5. A current server artifact: the recommended build or newer on FiveM (Legacy), any build on FiveM for GTA V Enhanced. Old artifacts are not supported: below 38055 the server console says so at start, and radio and phone scripts fail with `call it from the script that takes it over`.
 
 The release zip is built and ready, no build tools needed. The source builds with `bun install && bun run build` in `tgiann-voice/`.
 
