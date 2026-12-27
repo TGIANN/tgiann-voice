@@ -19,6 +19,7 @@ TGIANN FiveM resources: Lua 5.4 client and server code (a few resources in TypeS
 - NUI runs on Chromium 144: `alert`, `confirm`, mutation events (`DOMNodeInserted` and friends) and `document.execCommand('copy')` are broken there; `fx_version` `adamant` or `bodacious` too. Player text rendered as HTML (`innerHTML`, `dangerouslySetInnerHTML`) is a security finding.
 - A new table with one row per character (a `citizenid`, `cid` or ESX character identifier column) must get a `{ table, column }` line in tgiann-multichar `configs/configDeleteTables.lua` in the same change.
 - A real-world brand or another game's name in player, admin or docs text (Google, WhatsApp, Botox, "like in the Sims"): Important (Cfx rules). A brand becomes its GTA V counterpart (Eyefind, LifeInvader, Bleeter) or a plain word. Functional technical names (a Discord webhook, a font name) are fine.
+- Hand-written `.js` listed in the manifest of a paid script: the source is TypeScript in `resource/`, only the minified `dist/` build ships (`.portalignore` holds `resource/`).
 - Fixes go into the code path that owns the behaviour. Report as Important a fix that only hides the symptom: a new thread, timer, retry loop or `Wait(n)` sized to win a race, a one-shot flag or second handler that undoes the first, a nil guard or `pcall` that hides why a value is wrong. Name the function that owns the real fix.
 
 ## Do not report
@@ -27,5 +28,5 @@ TGIANN FiveM resources: Lua 5.4 client and server code (a few resources in TypeS
 - Test items and test recipes in inventory data files.
 - Wording in `languages/` files. Only a missing key or a changed `%s` placeholder count is a finding.
 - Anything under an `[other]/` folder.
-- Build output and binaries: `ui/build/`, `build/assets/`, `*.min.js`, `stream/`, `stream_enhanced/`, images, sounds, lockfiles.
+- Build output and binaries: `dist/`, `ui/build/`, `build/assets/`, `*.min.js`, `stream/`, `stream_enhanced/`, images, sounds, lockfiles.
 - Style, naming and comments.
