@@ -1,11 +1,11 @@
 import { cache, fromServer, onServerEvent, provideExport } from "lib/client";
-import { EVENTS } from "common";
 import { toChannel } from "common/channel";
 import { CUSTOM_MODE } from "common/proximity";
 import { isTokoKey, TOKO, tokoValue } from "common/toko";
 import { radioAnim } from "./anim";
 import { isServerId } from "./members";
 import { phone } from "./phone";
+import { proximity } from "./proximity";
 import { radio } from "./radio";
 import { removes } from "./removes";
 import { proximityBag, state } from "./state";
@@ -97,7 +97,7 @@ function setMode(mode: unknown): void {
       : mode === 3
         ? Math.min(state.settings.modes.length, normal + 1)
         : normal;
-  emitNet(EVENTS.setMode, index);
+  proximity.pick(index);
 }
 
 function radioTalking(serverId: number): boolean {

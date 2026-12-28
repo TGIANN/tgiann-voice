@@ -37,6 +37,9 @@ export const EVENTS = {
 /** Frequency joins and leaves go in one request: at most this many changes, at most one request per this many ms. */
 export const RADIO_CHANGES = { max: 8, everyMs: 1000 } as const;
 
+/** Script ranges asked by a client: at most one request per this many ms, the last ask wins. */
+export const RANGE_EVERY_MS = 1000;
+
 /** Local events other resources listen to: server `(source, kind, bars)`, client `(kind, bars)`. */
 export const SIGNAL_CHANGED = "tgiann-voice:signalChanged";
 

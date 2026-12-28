@@ -3,7 +3,7 @@ import { asArgs, createLogger } from "lib/shared";
 import { ResourceName } from "common";
 import { isChannel } from "common/channel";
 import { RANGE_MAX, RANGE_MIN } from "common/proximity";
-import { EVENTS, PMA, RADIO_CHANGES } from "common/voice";
+import { EVENTS, PMA, RADIO_CHANGES, RANGE_EVERY_MS } from "common/voice";
 import { checks } from "./checks";
 import { lacksRadio, noteRadioJoin } from "./radioItem";
 import { router } from "./routing/backend";
@@ -94,7 +94,11 @@ onClientEvent(
 // anyway), never on Enhanced, where the server would carry the voice that far.
 onClientEvent(
   EVENTS.setRange,
-  { args: toRange, rate: perSecond(1) },
+  // wider than the client's pace, so requests that arrive close together are not dropped
+  {
+    args: toRange,
+    rate: { count: 3, windowMs: 2 * RANGE_EVERY_MS },
+  },
   (source, range) =>
     router.backend === "mumble" || range === null
       ? players.setRange(source, range)
